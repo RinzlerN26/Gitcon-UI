@@ -9,12 +9,14 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
-import { useAuth } from "../hooks/useAuth";
+import { useAppDispatch } from "../store/hooks";
+import { setCredentials } from "../features/auth/authSlice";
 import { Link as RouterLink } from "react-router-dom";
+import api from "../services/api";
 
 const Login = () => {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const dispatch = useAppDispatch();
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -28,12 +30,28 @@ const Login = () => {
     setLoading(true);
 
     try {
-      await login(username, password);
+      const response = await api.post("/auth/login", {
+        username,
+        password,
+      });
+
+      const { token, username: loggedInUsername } = response.data;
+
+      dispatch(
+        setCredentials({
+          token,
+          username: loggedInUsername,
+        }),
+      );
 
       navigate("/dashboard");
-    } catch (error) {
-      console.error(error);
-      setError("Invalid username or password");
+    } catch (err: unknown) {
+      const error = err as { response?: { status: number } };
+      if (error.response?.status === 401) {
+        setError("Invalid username or password");
+      } else {
+        setError("Unable to login. Please try again.");
+      }
     } finally {
       setLoading(false);
     }

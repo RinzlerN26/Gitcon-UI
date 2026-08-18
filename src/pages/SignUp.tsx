@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { useNavigate, Link as RouterLink } from "react-router-dom"
+import React, { useState } from "react";
+import { useNavigate, Link as RouterLink } from "react-router-dom";
 import {
   Box,
   Button,
@@ -8,59 +8,64 @@ import {
   Input,
   Stack,
   Text,
-} from "@chakra-ui/react"
-import api from "../services/api"
+} from "@chakra-ui/react";
+import api from "../services/api";
+import { useAppDispatch } from "../store/hooks";
+import { setCredentials } from "../features/auth/authSlice";
 
 const SignUp = () => {
- const navigate = useNavigate()
-
-  const [username, setUsername] = useState("")
-  const [password, setPassword] = useState("")
-  const [confirmPassword, setConfirmPassword] = useState("")
-  const [error, setError] = useState("")
-  const [loading, setLoading] = useState(false)
+  const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault()
+    event.preventDefault();
 
-    setError("")
+    setError("");
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match")
-      return
+      setError("Passwords do not match");
+      return;
     }
 
     if (password.length < 6) {
-      setError("Password must be at least 6 characters")
-      return
+      setError("Password must be at least 6 characters");
+      return;
     }
 
-    setLoading(true)
+    setLoading(true);
 
     try {
       const response = await api.post("/auth/register", {
         username,
         password,
-      })
+      });
 
-      const token = response.data.token
+      const { token, username: registeredUsername } = response.data;
 
-      localStorage.setItem("gitcon_token", token)
+      dispatch(
+        setCredentials({
+          token,
+          username: registeredUsername,
+        }),
+      );
 
-      navigate("/dashboard")
-    } catch (err:unknown) {
-    const error = err as { response?: { status?: number } };
+      navigate("/dashboard");
+    } catch (err: unknown) {
+      const error = err as { response?: { status: number } };
       if (error.response?.status === 409) {
-        setError("Username already exists")
-      } else if (error.response?.status === 400) {
-        setError("Invalid registration details")
+        setError("Username already exists");
       } else {
-        setError("Unable to create account. Please try again.")
+        setError("Unable to create account. Please try again.");
       }
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
     <Box
@@ -81,9 +86,7 @@ const SignUp = () => {
       >
         <Stack gap={6}>
           <Box textAlign="center">
-            <Heading size="xl">
-              Create your Gitcon account
-            </Heading>
+            <Heading size="xl">Create your Gitcon account</Heading>
 
             <Text mt={2} color="gray.500">
               Start managing your GitHub workflow
@@ -93,63 +96,44 @@ const SignUp = () => {
           <form onSubmit={handleSubmit}>
             <Stack gap={5}>
               <Field.Root required>
-                <Field.Label>
-                  Username
-                </Field.Label>
+                <Field.Label>Username</Field.Label>
 
                 <Input
                   value={username}
-                  onChange={(event) =>
-                    setUsername(event.target.value)
-                  }
+                  onChange={(event) => setUsername(event.target.value)}
                   placeholder="Enter your username"
                 />
               </Field.Root>
 
               <Field.Root required>
-                <Field.Label>
-                  Password
-                </Field.Label>
+                <Field.Label>Password</Field.Label>
 
                 <Input
                   type="password"
                   value={password}
-                  onChange={(event) =>
-                    setPassword(event.target.value)
-                  }
+                  onChange={(event) => setPassword(event.target.value)}
                   placeholder="Create a password"
                 />
               </Field.Root>
 
               <Field.Root required>
-                <Field.Label>
-                  Confirm Password
-                </Field.Label>
+                <Field.Label>Confirm Password</Field.Label>
 
                 <Input
                   type="password"
                   value={confirmPassword}
-                  onChange={(event) =>
-                    setConfirmPassword(event.target.value)
-                  }
+                  onChange={(event) => setConfirmPassword(event.target.value)}
                   placeholder="Confirm your password"
                 />
               </Field.Root>
 
               {error && (
-                <Text
-                  color="red.500"
-                  fontSize="sm"
-                >
+                <Text color="red.500" fontSize="sm">
                   {error}
                 </Text>
               )}
 
-              <Button
-                type="submit"
-                width="100%"
-                loading={loading}
-              >
+              <Button type="submit" width="100%" loading={loading}>
                 Create Account
               </Button>
             </Stack>
@@ -169,7 +153,7 @@ const SignUp = () => {
         </Stack>
       </Box>
     </Box>
-  )
-}
+  );
+};
 
-export default SignUp
+export default SignUp;

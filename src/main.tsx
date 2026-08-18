@@ -1,16 +1,17 @@
-import { StrictMode } from "react"
-import { createRoot } from "react-dom/client"
-import { Provider } from "@/components/ui/provider"
-import { AuthProvider } from "./provider/AuthProvider"
-import "./index.css"
-import App from "./App.tsx"
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { Provider as ChakraProvider } from "@/components/ui/provider";
+import { Provider as ReduxProvider } from "react-redux";
+import { store } from "./store/store";
+import "./index.css";
+import App from "./App.tsx";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Provider>
-      <AuthProvider>
+    <ChakraProvider>
+      <ReduxProvider store={store}>
         <App />
-      </AuthProvider>
-    </Provider>
+      </ReduxProvider>
+    </ChakraProvider>
   </StrictMode>,
-)
+);
