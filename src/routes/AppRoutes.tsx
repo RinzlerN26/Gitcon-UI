@@ -1,8 +1,9 @@
-import { Routes, Route, Navigate } from "react-router-dom"
-import Login from "../pages/Login"
-import Dashboard from "../pages/Dashboard"
-import ProtectedRoute from "./ProtectedRoute"
-import SignUp from "../pages/SignUp"
+import { Routes, Route, Navigate } from "react-router-dom";
+import Login from "../pages/Login";
+import Dashboard from "../pages/Dashboard";
+import ProtectedRoute from "./ProtectedRoute";
+import SignUp from "../pages/SignUp";
+import DashboardLayout from "@/components/layout/DashboardLayout";
 
 const AppRoutes = () => {
   return (
@@ -10,14 +11,13 @@ const AppRoutes = () => {
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<SignUp />} />
       <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route element={<DashboardLayout />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+        </Route>
       </Route>
-      <Route
-        path="*"
-        element={<Navigate to="/dashboard" replace />}
-      />
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
-  )
-}
+  );
+};
 
-export default AppRoutes
+export default AppRoutes;
