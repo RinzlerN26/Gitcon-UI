@@ -5,16 +5,17 @@ import {
   SimpleGrid,
   Card,
   Badge,
-  Link,
   Spinner,
   Center,
   Stack,
+  Button,
 } from "@chakra-ui/react";
-
 import { useGetRepositoriesQuery } from "../features/github/githubApi";
+import { useNavigate } from "react-router-dom";
 
 const Repositories = () => {
   const { data: repositories, isLoading, isError } = useGetRepositoriesQuery();
+  const navigate = useNavigate();
 
   if (isLoading) {
     return (
@@ -66,38 +67,36 @@ const Repositories = () => {
         }}
         gap={5}
       >
-        {repositories.map((repository) => (
-          <Card.Root key={repository.full_name}>
-            <Card.Body>
-              <Stack gap={3}>
-                <Box>
-                  <Heading size="md">{repository.name}</Heading>
+        {repositories.map((repository) => {
+          const [owner, repo] = repository.full_name.split("/");
+          return (
+            <Card.Root key={repository.full_name}>
+              <Card.Body>
+                <Stack gap={3}>
+                  <Box>
+                    <Heading size="md">{repository.name}</Heading>
 
-                  <Text fontSize="sm" color="gray.500">
-                    {repository.full_name}
-                  </Text>
-                </Box>
-
-                <Badge
-                  width="fit-content"
-                  colorPalette={repository.private ? "orange" : "green"}
-                >
-                  {repository.private ? "Private" : "Public"}
-                </Badge>
-
-                <Link
-                  href={repository.html_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  colorPalette="blue"
-                  fontWeight="medium"
-                >
-                  View on GitHub →
-                </Link>
-              </Stack>
-            </Card.Body>
-          </Card.Root>
-        ))}
+                    <Text fontSize="sm" color="gray.500">
+                      {repository.full_name}
+                    </Text>
+                  </Box>
+                  <Badge
+                    width="fit-content"
+                    colorPalette={repository.private ? "orange" : "green"}
+                  >
+                    {repository.private ? "Private" : "Public"}
+                  </Badge>
+                  <Button
+                    variant="outline"
+                    onClick={() => navigate(`/repositories/${owner}/${repo}`)}
+                  >
+                    View Details
+                  </Button>
+                </Stack>
+              </Card.Body>
+            </Card.Root>
+          );
+        })}
       </SimpleGrid>
     </Box>
   );

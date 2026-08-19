@@ -6,6 +6,7 @@ import SignUp from "../pages/SignUp";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import Settings from "../pages/Settings";
 import Repositories from "../pages/Repositories";
+import RepositoryDetails from "../pages/RepositoryDetails";
 
 const AppRoutes = () => {
   return (
@@ -17,6 +18,10 @@ const AppRoutes = () => {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/repositories" element={<Repositories />} />
+          <Route
+            path="/repositories/:owner/:repo"
+            element={<RepositoryDetails />}
+          />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
