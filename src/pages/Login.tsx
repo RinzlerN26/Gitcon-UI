@@ -12,7 +12,7 @@ import {
 import { useAppDispatch } from "../store/hooks";
 import { setCredentials } from "../features/auth/authSlice";
 import { Link as RouterLink } from "react-router-dom";
-import api from "../services/api";
+import { useLoginMutation } from "../features/auth/authApi";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -21,39 +21,33 @@ const Login = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [login, { isLoading }] = useLoginMutation();
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
 
     setError("");
-    setLoading(true);
 
     try {
-      const response = await api.post("/auth/login", {
+      const response = await login({
         username,
         password,
-      });
-
-      const { token, username: loggedInUsername } = response.data;
+      }).unwrap();
 
       dispatch(
         setCredentials({
-          token,
-          username: loggedInUsername,
+          token: response.token,
+          username: response.username,
         }),
       );
-
       navigate("/dashboard");
     } catch (err: unknown) {
-      const error = err as { response?: { status: number } };
-      if (error.response?.status === 401) {
+      const error = err as { status: number };
+      if (error?.status === 401) {
         setError("Invalid username or password");
       } else {
         setError("Unable to login. Please try again.");
       }
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -113,7 +107,7 @@ const Login = () => {
                   </Text>
                 )}
 
-                <Button type="submit" width="100%" loading={loading}>
+                <Button type="submit" width="100%" loading={isLoading}>
                   Sign in
                 </Button>
               </Stack>

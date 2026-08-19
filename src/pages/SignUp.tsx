@@ -9,9 +9,9 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
-import api from "../services/api";
 import { useAppDispatch } from "../store/hooks";
 import { setCredentials } from "../features/auth/authSlice";
+import { useRegisterMutation } from "../features/auth/authApi";
 
 const SignUp = () => {
   const navigate = useNavigate();
@@ -20,7 +20,7 @@ const SignUp = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [register, { isLoading }] = useRegisterMutation();
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -32,38 +32,27 @@ const SignUp = () => {
       return;
     }
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters");
-      return;
-    }
-
-    setLoading(true);
-
     try {
-      const response = await api.post("/auth/register", {
+      const response = await register({
         username,
         password,
-      });
-
-      const { token, username: registeredUsername } = response.data;
+      }).unwrap();
 
       dispatch(
         setCredentials({
-          token,
-          username: registeredUsername,
+          token: response.token,
+          username: response.username,
         }),
       );
 
       navigate("/dashboard");
     } catch (err: unknown) {
-      const error = err as { response?: { status: number } };
-      if (error.response?.status === 409) {
+      const error = err as { status: number };
+      if (error?.status === 409) {
         setError("Username already exists");
       } else {
         setError("Unable to create account. Please try again.");
       }
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -133,7 +122,7 @@ const SignUp = () => {
                 </Text>
               )}
 
-              <Button type="submit" width="100%" loading={loading}>
+              <Button type="submit" width="100%" loading={isLoading}>
                 Create Account
               </Button>
             </Stack>
