@@ -11,25 +11,32 @@ export interface GithubCredentialRequest {
 
 export const githubApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getGithubCredential: builder.query({
+    getGithubCredential: builder.query<GithubCredential, void>({
       query: () => "/github/credentials",
+      providesTags: ["GithubCredential"],
     }),
 
-    saveGithubCredential: builder.mutation({
+    saveGithubCredential: builder.mutation<
+      GithubCredential,
+      GithubCredentialRequest
+    >({
       query: (body) => ({
         url: "/github/credentials",
         method: "POST",
         body,
       }),
+      invalidatesTags: ["GithubCredential"],
     }),
 
-    deleteGithubCredential: builder.mutation({
+    deleteGithubCredential: builder.mutation<void, void>({
       query: () => ({
         url: "/github/credentials",
         method: "DELETE",
       }),
+      invalidatesTags: ["GithubCredential"],
     }),
   }),
+  overrideExisting: false,
 });
 
 export const {
