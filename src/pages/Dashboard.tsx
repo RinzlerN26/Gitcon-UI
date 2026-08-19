@@ -1,6 +1,18 @@
-import { Heading, SimpleGrid, Stat, Box, Text } from "@chakra-ui/react";
+import {
+  Heading,
+  SimpleGrid,
+  Stat,
+  Box,
+  Text,
+  Spinner,
+} from "@chakra-ui/react";
+import { useGetRepositoriesQuery } from "../features/github/githubApi";
 
 const Dashboard = () => {
+  const { data: repositories, isLoading, isError } = useGetRepositoriesQuery();
+
+  const repositoryCount = repositories?.length ?? 0;
+
   return (
     <>
       <Heading size="lg" mb={6}>
@@ -12,7 +24,15 @@ const Dashboard = () => {
           <Stat.Root>
             <Stat.Label>Repositories</Stat.Label>
 
-            <Stat.ValueText>0</Stat.ValueText>
+            <Stat.ValueText>
+              {isLoading ? (
+                <Spinner size="sm" />
+              ) : isError ? (
+                "—"
+              ) : (
+                repositoryCount
+              )}
+            </Stat.ValueText>
           </Stat.Root>
         </Box>
 
