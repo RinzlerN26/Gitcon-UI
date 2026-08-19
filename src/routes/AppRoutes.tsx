@@ -5,6 +5,7 @@ import ProtectedRoute from "./ProtectedRoute";
 import SignUp from "../pages/SignUp";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import Settings from "../pages/Settings";
+import Repositories from "../pages/Repositories";
 
 const AppRoutes = () => {
   return (
@@ -15,6 +16,7 @@ const AppRoutes = () => {
         <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/repositories" element={<Repositories />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />

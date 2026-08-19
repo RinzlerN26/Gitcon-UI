@@ -9,6 +9,13 @@ export interface GithubCredentialRequest {
   accessToken: string;
 }
 
+export interface Repository {
+  name: string;
+  full_name: string;
+  private: boolean;
+  html_url: string;
+}
+
 export const githubApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getGithubCredential: builder.query<GithubCredential, void>({
@@ -35,6 +42,9 @@ export const githubApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["GithubCredential"],
     }),
+    getRepositories: builder.query<Repository[], void>({
+      query: () => "/api/github/repos",
+    }),
   }),
   overrideExisting: false,
 });
@@ -43,4 +53,5 @@ export const {
   useGetGithubCredentialQuery,
   useSaveGithubCredentialMutation,
   useDeleteGithubCredentialMutation,
+  useGetRepositoriesQuery,
 } = githubApi;
