@@ -16,6 +16,21 @@ export interface Repository {
   html_url: string;
 }
 
+export interface Issue {
+  id: number;
+  title: string;
+  body: string;
+  htmlUrl: string;
+  state: string;
+}
+
+export interface Commit {
+  sha: string;
+  message: string;
+  authorName: string;
+  htmlUrl: string;
+}
+
 export const githubApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getGithubCredential: builder.query<GithubCredential, void>({
@@ -45,6 +60,15 @@ export const githubApi = baseApi.injectEndpoints({
     getRepositories: builder.query<Repository[], void>({
       query: () => "/api/github/repos",
     }),
+    getIssues: builder.query<Issue[], { owner: string; repo: string }>({
+      query: ({ owner, repo }) => `/api/github/${owner}/${repo}/issues`,
+      providesTags: ["GithubIssues"],
+    }),
+
+    getCommits: builder.query<Commit[], { owner: string; repo: string }>({
+      query: ({ owner, repo }) => `/api/github/${owner}/${repo}/commits`,
+      providesTags: ["GithubCommits"],
+    }),
   }),
   overrideExisting: false,
 });
@@ -54,4 +78,6 @@ export const {
   useSaveGithubCredentialMutation,
   useDeleteGithubCredentialMutation,
   useGetRepositoriesQuery,
+  useGetIssuesQuery,
+  useGetCommitsQuery,
 } = githubApi;

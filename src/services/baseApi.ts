@@ -19,7 +19,7 @@ const baseApi = createApi({
     },
   }),
 
-  tagTypes: ["GithubCredential"],
+  tagTypes: ["GithubCredential", "GithubIssues", "GithubCommits"],
 
   endpoints: () => ({}),
 });
