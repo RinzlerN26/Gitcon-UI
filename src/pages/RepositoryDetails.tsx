@@ -8,9 +8,11 @@ import {
   Stack,
   Tabs,
   Text,
+  Spinner,
 } from "@chakra-ui/react";
-import { FiArrowLeft, FiExternalLink } from "react-icons/fi";
+import { FiArrowLeft, FiExternalLink, FiPlus } from "react-icons/fi";
 import { useNavigate, useParams } from "react-router-dom";
+import { useGetIssuesQuery } from "../features/github/githubApi";
 
 const RepositoryDetails = () => {
   const navigate = useNavigate();
@@ -19,6 +21,20 @@ const RepositoryDetails = () => {
     owner: string;
     repo: string;
   }>();
+
+  const {
+    data: issues = [],
+    isLoading: issuesLoading,
+    isError: issuesError,
+  } = useGetIssuesQuery(
+    {
+      owner: owner!,
+      repo: repo!,
+    },
+    {
+      skip: !owner || !repo,
+    },
+  );
 
   if (!owner || !repo) {
     return (
@@ -84,8 +100,6 @@ const RepositoryDetails = () => {
 
           <Tabs.Trigger value="commits">Commits</Tabs.Trigger>
         </Tabs.List>
-
-        {/* Overview */}
         <Tabs.Content value="overview">
           <Box mt={6} borderWidth="1px" borderRadius="lg" p={6}>
             <Heading size="md" mb={2}>
@@ -97,15 +111,78 @@ const RepositoryDetails = () => {
             </Text>
           </Box>
         </Tabs.Content>
-
-        {/* Issues */}
         <Tabs.Content value="issues">
-          <Box mt={6} borderWidth="1px" borderRadius="lg" p={6}>
-            <Heading size="md" mb={2}>
-              Issues
-            </Heading>
+          <Box mt={6}>
+            <Flex justify="space-between" align="center" mb={4}>
+              <Heading size="md">Issues</Heading>
 
-            <Text color="gray.500">Repository issues will appear here.</Text>
+              <Button>
+                <FiPlus />
+                Create Issue
+              </Button>
+            </Flex>
+
+            {issuesLoading && (
+              <Flex justify="center" align="center" py={10}>
+                <Spinner />
+              </Flex>
+            )}
+
+            {issuesError && (
+              <Box borderWidth="1px" borderRadius="lg" p={6}>
+                <Text color="red.500">Unable to load repository issues.</Text>
+              </Box>
+            )}
+
+            {!issuesLoading && !issuesError && issues.length === 0 && (
+              <Box borderWidth="1px" borderRadius="lg" p={8} textAlign="center">
+                <Heading size="sm" mb={2}>
+                  No issues found
+                </Heading>
+
+                <Text color="gray.500">
+                  This repository currently has no issues.
+                </Text>
+              </Box>
+            )}
+
+            {!issuesLoading && !issuesError && issues.length > 0 && (
+              <Stack gap={3}>
+                {issues.map((issue) => (
+                  <Box key={issue.id} borderWidth="1px" borderRadius="lg" p={5}>
+                    <Flex justify="space-between" align="start" gap={4}>
+                      <Box>
+                        <Link
+                          href={issue.html_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          fontWeight="semibold"
+                          fontSize="md"
+                        >
+                          {issue.title}
+                        </Link>
+
+                        <Text fontSize="sm" color="gray.500" mt={1}>
+                          #{issue.id}
+                        </Text>
+
+                        {issue.body && (
+                          <Text mt={3} fontSize="sm" color="gray.600">
+                            {issue.body}
+                          </Text>
+                        )}
+                      </Box>
+
+                      <Badge
+                        colorPalette={issue.state === "open" ? "green" : "gray"}
+                      >
+                        {issue.state}
+                      </Badge>
+                    </Flex>
+                  </Box>
+                ))}
+              </Stack>
+            )}
           </Box>
         </Tabs.Content>
 

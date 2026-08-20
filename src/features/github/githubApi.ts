@@ -20,7 +20,7 @@ export interface Issue {
   id: number;
   title: string;
   body: string;
-  htmlUrl: string;
+  html_url: string;
   state: string;
 }
 
