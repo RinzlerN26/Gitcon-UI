@@ -9,10 +9,18 @@ import {
   Tabs,
   Text,
   Spinner,
+  Dialog,
+  Field,
+  Input,
+  Textarea,
 } from "@chakra-ui/react";
 import { FiArrowLeft, FiExternalLink, FiPlus } from "react-icons/fi";
 import { useNavigate, useParams } from "react-router-dom";
-import { useGetIssuesQuery } from "../features/github/githubApi";
+import {
+  useGetIssuesQuery,
+  useCreateIssueMutation,
+} from "../features/github/githubApi";
+import { useState } from "react";
 
 const RepositoryDetails = () => {
   const navigate = useNavigate();
@@ -26,6 +34,7 @@ const RepositoryDetails = () => {
     data: issues = [],
     isLoading: issuesLoading,
     isError: issuesError,
+    refetch: refetchIssues,
   } = useGetIssuesQuery(
     {
       owner: owner!,
@@ -35,6 +44,46 @@ const RepositoryDetails = () => {
       skip: !owner || !repo,
     },
   );
+
+  const [issueTitle, setIssueTitle] = useState("");
+  const [issueBody, setIssueBody] = useState("");
+  const [isCreateIssueOpen, setIsCreateIssueOpen] = useState(false);
+
+  const [createIssue, { isLoading: isCreatingIssue }] =
+    useCreateIssueMutation();
+
+  const handleCreateIssue = async () => {
+    if (!owner || !repo || !issueTitle.trim()) {
+      return;
+    }
+
+    try {
+      await createIssue({
+        owner,
+        repo,
+        title: issueTitle.trim(),
+        body: issueBody.trim(),
+      }).unwrap();
+      setIsCreateIssueOpen(false);
+      setIssueTitle("");
+      setIssueBody("");
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+
+        const result = await refetchIssues();
+
+        const newIssueExists = result.data?.some(
+          (issue) => issue.title === issueTitle.trim(),
+        );
+
+        if (newIssueExists) {
+          break;
+        }
+      }
+    } catch {
+      // Error.
+    }
+  };
 
   if (!owner || !repo) {
     return (
@@ -116,7 +165,7 @@ const RepositoryDetails = () => {
             <Flex justify="space-between" align="center" mb={4}>
               <Heading size="md">Issues</Heading>
 
-              <Button>
+              <Button onClick={() => setIsCreateIssueOpen(true)}>
                 <FiPlus />
                 Create Issue
               </Button>
@@ -197,6 +246,62 @@ const RepositoryDetails = () => {
           </Box>
         </Tabs.Content>
       </Tabs.Root>
+      <Dialog.Root
+        open={isCreateIssueOpen}
+        onOpenChange={(details) => setIsCreateIssueOpen(details.open)}
+      >
+        <Dialog.Backdrop />
+
+        <Dialog.Positioner>
+          <Dialog.Content>
+            <Dialog.Header>
+              <Dialog.Title>Create Issue</Dialog.Title>
+            </Dialog.Header>
+
+            <Dialog.Body>
+              <Stack gap={5}>
+                <Field.Root required>
+                  <Field.Label>Title</Field.Label>
+
+                  <Input
+                    value={issueTitle}
+                    onChange={(event) => setIssueTitle(event.target.value)}
+                    placeholder="Issue title"
+                  />
+                </Field.Root>
+
+                <Field.Root>
+                  <Field.Label>Description</Field.Label>
+
+                  <Textarea
+                    value={issueBody}
+                    onChange={(event) => setIssueBody(event.target.value)}
+                    placeholder="Describe the issue..."
+                    rows={6}
+                  />
+                </Field.Root>
+              </Stack>
+            </Dialog.Body>
+
+            <Dialog.Footer>
+              <Button
+                variant="outline"
+                onClick={() => setIsCreateIssueOpen(false)}
+              >
+                Cancel
+              </Button>
+
+              <Button
+                loading={isCreatingIssue}
+                disabled={!issueTitle.trim()}
+                onClick={handleCreateIssue}
+              >
+                Create Issue
+              </Button>
+            </Dialog.Footer>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Dialog.Root>
     </Box>
   );
 };

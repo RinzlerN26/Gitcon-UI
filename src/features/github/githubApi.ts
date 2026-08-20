@@ -31,6 +31,13 @@ export interface Commit {
   htmlUrl: string;
 }
 
+export interface CreateIssueRequest {
+  owner: string;
+  repo: string;
+  title: string;
+  body: string;
+}
+
 export const githubApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getGithubCredential: builder.query<GithubCredential, void>({
@@ -64,6 +71,13 @@ export const githubApi = baseApi.injectEndpoints({
       query: ({ owner, repo }) => `/api/github/${owner}/${repo}/issues`,
       providesTags: ["GithubIssues"],
     }),
+    createIssue: builder.mutation<Issue, CreateIssueRequest>({
+      query: (body) => ({
+        url: "/api/github/issues",
+        method: "POST",
+        body,
+      }),
+    }),
 
     getCommits: builder.query<Commit[], { owner: string; repo: string }>({
       query: ({ owner, repo }) => `/api/github/${owner}/${repo}/commits`,
@@ -80,4 +94,5 @@ export const {
   useGetRepositoriesQuery,
   useGetIssuesQuery,
   useGetCommitsQuery,
+  useCreateIssueMutation,
 } = githubApi;
