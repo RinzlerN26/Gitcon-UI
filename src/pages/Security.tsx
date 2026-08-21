@@ -70,7 +70,7 @@ const Security = () => {
         owner,
         repository: repo,
         commitHash: selectedCommit,
-        scanType: "SECRETS",
+        scanType,
       }).unwrap();
 
       setScanResult(result);

@@ -52,7 +52,7 @@ export interface SecretsDetectionRequest {
   owner: string;
   repository: string;
   commitHash: string;
-  scanType: "SECRETS";
+  scanType: string;
 }
 
 export interface SecretsDetectionResponse {
