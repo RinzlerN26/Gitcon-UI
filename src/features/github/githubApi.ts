@@ -38,6 +38,33 @@ export interface CreateIssueRequest {
   body: string;
 }
 
+export interface SecretFinding {
+  fileName: string;
+  secretType: string;
+  severity: string;
+  description: string;
+  lineContext: string;
+  lineNumber: number;
+  confidence: string;
+}
+
+export interface SecretsDetectionRequest {
+  owner: string;
+  repository: string;
+  commitHash: string;
+  scanType: "SECRETS";
+}
+
+export interface SecretsDetectionResponse {
+  fileName: string;
+  author: string;
+  secretsFound: boolean;
+  findings: SecretFinding[];
+  riskLevel: string;
+  timestamp: string;
+  scanId: string;
+}
+
 export const githubApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getGithubCredential: builder.query<GithubCredential, void>({
@@ -83,6 +110,16 @@ export const githubApi = baseApi.injectEndpoints({
       query: ({ owner, repo }) => `/api/github/${owner}/${repo}/commits`,
       providesTags: ["GithubCommits"],
     }),
+    scanForSecrets: builder.mutation<
+      SecretsDetectionResponse,
+      SecretsDetectionRequest
+    >({
+      query: (body) => ({
+        url: "/api/security/scan-secrets",
+        method: "POST",
+        body,
+      }),
+    }),
   }),
   overrideExisting: false,
 });
@@ -95,4 +132,5 @@ export const {
   useGetIssuesQuery,
   useGetCommitsQuery,
   useCreateIssueMutation,
+  useScanForSecretsMutation,
 } = githubApi;

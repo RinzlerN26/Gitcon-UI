@@ -7,6 +7,7 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import Settings from "../pages/Settings";
 import Repositories from "../pages/Repositories";
 import RepositoryDetails from "../pages/RepositoryDetails";
+import Security from "../pages/Security";
 
 const AppRoutes = () => {
   return (
@@ -18,6 +19,7 @@ const AppRoutes = () => {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/repositories" element={<Repositories />} />
+          <Route path="/security" element={<Security />} />
           <Route
             path="/repositories/:owner/:repo"
             element={<RepositoryDetails />}
