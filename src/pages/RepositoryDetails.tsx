@@ -13,6 +13,7 @@ import {
   Field,
   Input,
   Textarea,
+  SimpleGrid,
 } from "@chakra-ui/react";
 import { FiArrowLeft, FiExternalLink, FiPlus } from "react-icons/fi";
 import { useNavigate, useParams } from "react-router-dom";
@@ -134,8 +135,6 @@ const RepositoryDetails = () => {
         <Stack gap={1}>
           <Flex align="center" gap={3} flexWrap="wrap">
             <Heading size="lg">{repo}</Heading>
-
-            <Badge colorPalette="green">GitHub Repository</Badge>
           </Flex>
 
           <Text color="gray.500">
@@ -165,14 +164,69 @@ const RepositoryDetails = () => {
           <Tabs.Trigger value="commits">Commits</Tabs.Trigger>
         </Tabs.List>
         <Tabs.Content value="overview">
-          <Box mt={6} borderWidth="1px" borderRadius="lg" p={6}>
-            <Heading size="md" mb={2}>
+          <Box mt={6}>
+            <Heading size="md" mb={5}>
               Repository Overview
             </Heading>
+            <SimpleGrid columns={{ base: 1, md: 2 }} gap={5} mb={8}>
+              <Box borderWidth="1px" borderRadius="lg" p={6}>
+                <Text fontSize="sm" color="gray.500" mb={2}>
+                  Open Issues
+                </Text>
 
-            <Text color="gray.500">
-              Repository information and Gitcon features will appear here.
-            </Text>
+                <Heading size="2xl">{issues.length}</Heading>
+              </Box>
+
+              <Box borderWidth="1px" borderRadius="lg" p={6}>
+                <Text fontSize="sm" color="gray.500" mb={2}>
+                  Recent Commits
+                </Text>
+
+                <Heading size="2xl">{commits.length}</Heading>
+
+                <Text fontSize="sm" color="gray.500" mt={2}>
+                  Showing up to 100 commits
+                </Text>
+              </Box>
+            </SimpleGrid>
+            <Box borderWidth="1px" borderRadius="lg" p={6} mb={8}>
+              <Heading size="md" mb={5}>
+                Repository Information
+              </Heading>
+
+              <Stack gap={4}>
+                <Flex justify="space-between">
+                  <Text color="gray.500">Repository</Text>
+
+                  <Text fontWeight="medium">
+                    {owner}/{repo}
+                  </Text>
+                </Flex>
+                <Flex justify="space-between">
+                  <Text color="gray.500">GitHub</Text>
+
+                  <Link
+                    href={`https://github.com/${owner}/${repo}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    View Repository
+                  </Link>
+                </Flex>
+              </Stack>
+            </Box>
+
+            {/* Quick actions */}
+            <Box borderWidth="1px" borderRadius="lg" p={6}>
+              <Heading size="md" mb={4}>
+                Quick Actions
+              </Heading>
+
+              <Button onClick={() => setIsCreateIssueOpen(true)}>
+                <FiPlus />
+                Create Issue
+              </Button>
+            </Box>
           </Box>
         </Tabs.Content>
         <Tabs.Content value="issues">
