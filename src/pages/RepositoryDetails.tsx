@@ -19,6 +19,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import {
   useGetIssuesQuery,
   useCreateIssueMutation,
+  useGetCommitsQuery,
 } from "../features/github/githubApi";
 import { useState } from "react";
 
@@ -36,6 +37,20 @@ const RepositoryDetails = () => {
     isError: issuesError,
     refetch: refetchIssues,
   } = useGetIssuesQuery(
+    {
+      owner: owner!,
+      repo: repo!,
+    },
+    {
+      skip: !owner || !repo,
+    },
+  );
+
+  const {
+    data: commits = [],
+    isLoading: commitsLoading,
+    isError: commitsError,
+  } = useGetCommitsQuery(
     {
       owner: owner!,
       repo: repo!,
@@ -234,15 +249,81 @@ const RepositoryDetails = () => {
             )}
           </Box>
         </Tabs.Content>
-
-        {/* Commits */}
         <Tabs.Content value="commits">
-          <Box mt={6} borderWidth="1px" borderRadius="lg" p={6}>
-            <Heading size="md" mb={2}>
+          <Box mt={6}>
+            <Heading size="md" mb={4}>
               Commits
             </Heading>
 
-            <Text color="gray.500">Repository commits will appear here.</Text>
+            {commitsLoading && (
+              <Flex justify="center" align="center" py={10}>
+                <Spinner />
+              </Flex>
+            )}
+
+            {commitsError && (
+              <Box borderWidth="1px" borderRadius="lg" p={6}>
+                <Text color="red.500">Unable to load repository commits.</Text>
+              </Box>
+            )}
+
+            {!commitsLoading && !commitsError && commits.length === 0 && (
+              <Box borderWidth="1px" borderRadius="lg" p={8} textAlign="center">
+                <Heading size="sm" mb={2}>
+                  No commits found
+                </Heading>
+
+                <Text color="gray.500">
+                  This repository currently has no commits.
+                </Text>
+              </Box>
+            )}
+
+            {!commitsLoading && !commitsError && commits.length > 0 && (
+              <Stack gap={3}>
+                {commits.map((commit) => (
+                  <Box
+                    key={commit.sha}
+                    borderWidth="1px"
+                    borderRadius="lg"
+                    p={5}
+                  >
+                    <Flex justify="space-between" align="start" gap={4}>
+                      <Box minW={0}>
+                        <Text fontWeight="semibold" fontSize="md" mb={2}>
+                          {commit.message}
+                        </Text>
+
+                        <Flex
+                          gap={3}
+                          flexWrap="wrap"
+                          fontSize="sm"
+                          color="gray.500"
+                        >
+                          <Text>{commit.sha.substring(0, 7)}</Text>
+
+                          <Text>•</Text>
+
+                          <Text>{commit.authorName}</Text>
+                        </Flex>
+                      </Box>
+
+                      <Link
+                        href={commit.htmlUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        flexShrink={0}
+                      >
+                        <Button variant="outline" size="sm">
+                          <FiExternalLink />
+                          GitHub
+                        </Button>
+                      </Link>
+                    </Flex>
+                  </Box>
+                ))}
+              </Stack>
+            )}
           </Box>
         </Tabs.Content>
       </Tabs.Root>
