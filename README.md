@@ -1,75 +1,462 @@
-# React + TypeScript + Vite
+# GitCon UI
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+GitCon UI is the React-based web dashboard for GitCon.
 
-Currently, two official plugins are available:
+It provides a graphical interface for interacting with the GitCon backend, including GitHub repositories, issues, commits, pull requests, and security scanning.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+# Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- GitHub repository management
+- Issue management
+- Commit browsing
+- Pull request creation
+- Security scanning
+- GitHub credential management
+- JWT-based authentication
+- Responsive dashboard UI
 
-## Expanding the ESLint configuration
+---
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+# Tech Stack
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- React 19
+- TypeScript
+- Vite
+- Redux Toolkit
+- RTK Query
+- React Router
+- Chakra UI
+- Axios
+- React Icons
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+---
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+# Project Structure
 
+```text
+Gitcon-UI/
+│
+├── public/
+├── src/
+├── Dockerfile
+├── Dockerfile.dev
+├── .dockerignore
+├── package.json
+├── package-lock.json
+├── tsconfig.json
+└── vite.config.ts
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+---
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+# Environment Configuration
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+GitCon UI uses Vite environment variables for API configuration.
 
+Only variables prefixed with `VITE_` are exposed to the frontend application.
+
+---
+
+## Local Development
+
+Create:
+
+```text
+.env.development
 ```
+
+```env
+VITE_API_BASE_URL=/api
+VITE_API_PROXY_TARGET=http://localhost:8080
+```
+
+The Vite development server proxies `/api` requests to the locally running Spring Boot backend.
+
+---
+
+## Docker Development
+
+Docker Compose overrides the Vite proxy target:
+
+```env
+VITE_API_PROXY_TARGET=http://spring-server:8080
+```
+
+The development container also uses:
+
+```env
+CHOKIDAR_USEPOLLING=true
+```
+
+This helps Vite detect source-file changes when the project directory is mounted into the container.
+
+---
+
+## Production
+
+Create:
+
+```text
+.env.production
+```
+
+```env
+VITE_API_BASE_URL=/api
+```
+
+In production, the frontend is built using Vite and the generated static files are served by Nginx.
+
+Nginx handles `/api` requests and forwards them to the Spring Boot backend.
+
+---
+
+# API Configuration
+
+The application communicates with the backend through:
+
+```text
+/api
+```
+
+For example:
+
+```text
+/api/github/repos
+/api/github/issues
+/api/github/{owner}/{repo}/issues
+/api/github/{owner}/{repo}/commits
+/api/security/scan-secrets
+```
+
+The frontend does not directly communicate with GitHub or Gemini.
+
+Those integrations are handled by the GitCon backend.
+
+---
+
+# Running Locally
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+The application runs at:
+
+```text
+http://localhost:5173
+```
+
+The GitCon backend should be running at:
+
+```text
+http://localhost:8080
+```
+
+The Vite proxy forwards:
+
+```text
+/api/*
+```
+
+to:
+
+```text
+http://localhost:8080
+```
+
+---
+
+# Docker Development
+
+Docker development uses:
+
+```text
+Dockerfile.dev
+```
+
+The frontend runs using the Vite development server.
+
+From the GitCon backend directory:
+
+```bash
+docker compose up --build
+```
+
+The application is available through Nginx at:
+
+```text
+http://localhost
+```
+
+The Vite development server is also exposed on:
+
+```text
+http://localhost:5173
+```
+
+### Docker Development Flow
+
+```text
+Browser
+   │
+   ▼
+Nginx :80
+   │
+   ▼
+Vite :5173
+   │
+   │ /api
+   ▼
+Spring Boot :8080
+```
+
+---
+
+# Docker Production
+
+Production uses:
+
+```text
+Dockerfile
+```
+
+The frontend is built using:
+
+```bash
+npm run build
+```
+
+The generated `dist` directory contains the production frontend assets.
+
+These assets are served by Nginx.
+
+From the GitCon backend directory:
+
+```bash
+docker compose -f docker-compose.prod.yml up --build -d
+```
+
+The application is available at:
+
+```text
+http://localhost
+```
+
+### Production Flow
+
+```text
+Browser
+   │
+   ▼
+Nginx :80
+   │
+   ├── /       → React static files
+   │
+   └── /api/* → Spring Boot :8080
+```
+
+---
+
+# Authentication
+
+GitCon UI uses JWT-based authentication.
+
+The authentication token is stored in local storage using:
+
+```text
+gitcon_token
+```
+
+RTK Query automatically adds the token to authenticated requests:
+
+```http
+Authorization: Bearer <token>
+```
+
+---
+
+# Redux and API Layer
+
+GitCon UI uses Redux Toolkit and RTK Query for application state and API communication.
+
+The API configuration uses:
+
+```typescript
+baseUrl: import.meta.env.VITE_API_BASE_URL;
+```
+
+API requests therefore remain environment-independent.
+
+For example:
+
+```text
+/api/github/repos
+```
+
+works in:
+
+- Local development
+- Docker development
+- Docker production
+
+The environment determines how `/api` is routed.
+
+---
+
+# Vite Configuration
+
+The Vite development server runs on:
+
+```text
+0.0.0.0:5173
+```
+
+The development proxy is configured for:
+
+```text
+/api
+```
+
+The target is controlled by:
+
+```env
+VITE_API_PROXY_TARGET
+```
+
+### Local
+
+```env
+VITE_API_PROXY_TARGET=http://localhost:8080
+```
+
+### Docker Development
+
+```env
+VITE_API_PROXY_TARGET=http://spring-server:8080
+```
+
+The Vite proxy is only used during development.
+
+Production API routing is handled by Nginx.
+
+---
+
+# Available Scripts
+
+## Development
+
+```bash
+npm run dev
+```
+
+Starts the Vite development server.
+
+---
+
+## Production Build
+
+```bash
+npm run build
+```
+
+Runs TypeScript compilation and creates the Vite production build.
+
+---
+
+## Lint
+
+```bash
+npm run lint
+```
+
+Runs ESLint.
+
+---
+
+## Preview
+
+```bash
+npm run preview
+```
+
+Previews the production build locally.
+
+---
+
+# Docker Files
+
+## Dockerfile.dev
+
+Used for Docker development.
+
+The development image:
+
+1. Installs dependencies
+2. Starts the Vite development server
+3. Exposes port `5173`
+4. Supports source-code changes during development
+
+---
+
+## Dockerfile
+
+Used for Docker production.
+
+The production image:
+
+1. Installs dependencies
+2. Builds the React application
+3. Produces the `dist` directory
+4. Provides the production frontend for Nginx
+
+---
+
+# Security
+
+Do not store backend secrets in the frontend environment.
+
+Never add values such as:
+
+```text
+GITHUB_TOKEN
+GEMINI_API_KEY
+JWT_SECRET
+GITHUB_ENCRYPTION_KEY
+```
+
+to frontend `VITE_*` variables.
+
+Vite exposes `VITE_*` variables to the client-side application.
+
+Only public frontend configuration should be stored in these variables.
+
+---
+
+# Backend
+
+GitCon UI requires the GitCon Spring Boot backend.
+
+The backend repository is located at:
+
+```text
+../Gitcon/
+```
+
+See the backend README for:
+
+- Backend setup
+- PostgreSQL setup
+- Docker configuration
+- Nginx configuration
+- API documentation
+- Production deployment
