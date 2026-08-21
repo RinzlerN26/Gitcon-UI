@@ -10,10 +10,11 @@ COPY . .
 
 RUN npm run build
 
+
 FROM alpine:3.22
 
-WORKDIR /app
+WORKDIR /usr/share/nginx/html
 
-COPY --from=build /app/dist ./dist
+COPY --from=build /app/dist .
 
 CMD ["sh", "-c", "tail -f /dev/null"]
