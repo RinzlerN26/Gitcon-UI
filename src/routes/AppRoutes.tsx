@@ -8,6 +8,7 @@ import Settings from "../pages/Settings";
 import Repositories from "../pages/Repositories";
 import RepositoryDetails from "../pages/RepositoryDetails";
 import Security from "../pages/Security";
+import ScanHistory from "../pages/ScanHistory";
 
 const AppRoutes = () => {
   return (
@@ -20,6 +21,7 @@ const AppRoutes = () => {
           <Route path="/settings" element={<Settings />} />
           <Route path="/repositories" element={<Repositories />} />
           <Route path="/security" element={<Security />} />
+          <Route path="/scan-history" element={<ScanHistory />} />
           <Route
             path="/repositories/:owner/:repo"
             element={<RepositoryDetails />}

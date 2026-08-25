@@ -65,6 +65,19 @@ export interface SecretsDetectionResponse {
   scanId: string;
 }
 
+export interface ScanHistory {
+  scanId: string;
+  scanType: string;
+  owner: string;
+  repository: string;
+  commitHash: string;
+  status: string;
+  totalFindings: number;
+  startedAt: string;
+  completedAt: string | null;
+  createdAt: string;
+}
+
 export const githubApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getGithubCredential: builder.query<GithubCredential, void>({
@@ -92,22 +105,22 @@ export const githubApi = baseApi.injectEndpoints({
       invalidatesTags: ["GithubCredential"],
     }),
     getRepositories: builder.query<Repository[], void>({
-      query: () => "/api/github/repos",
+      query: () => "/github/repos",
     }),
     getIssues: builder.query<Issue[], { owner: string; repo: string }>({
-      query: ({ owner, repo }) => `/api/github/${owner}/${repo}/issues`,
+      query: ({ owner, repo }) => `/github/${owner}/${repo}/issues`,
       providesTags: ["GithubIssues"],
     }),
     createIssue: builder.mutation<Issue, CreateIssueRequest>({
       query: (body) => ({
-        url: "/api/github/issues",
+        url: "/github/issues",
         method: "POST",
         body,
       }),
     }),
 
     getCommits: builder.query<Commit[], { owner: string; repo: string }>({
-      query: ({ owner, repo }) => `/api/github/${owner}/${repo}/commits`,
+      query: ({ owner, repo }) => `/github/${owner}/${repo}/commits`,
       providesTags: ["GithubCommits"],
     }),
     scanForSecrets: builder.mutation<
@@ -115,10 +128,13 @@ export const githubApi = baseApi.injectEndpoints({
       SecretsDetectionRequest
     >({
       query: (body) => ({
-        url: "/api/security/scan-secrets",
+        url: "/security/scan-secrets",
         method: "POST",
         body,
       }),
+    }),
+    getScanHistory: builder.query<ScanHistory[], void>({
+      query: () => "/security/scans",
     }),
   }),
   overrideExisting: false,
@@ -133,4 +149,5 @@ export const {
   useGetCommitsQuery,
   useCreateIssueMutation,
   useScanForSecretsMutation,
+  useGetScanHistoryQuery,
 } = githubApi;
