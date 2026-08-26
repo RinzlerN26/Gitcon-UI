@@ -5,6 +5,8 @@ import {
   Box,
   Text,
   Spinner,
+  Button,
+  Flex,
 } from "@chakra-ui/react";
 import {
   useGetRepositoriesQuery,
@@ -16,25 +18,36 @@ const Dashboard = () => {
     data: repositories,
     isLoading: isReposLoading,
     isError: isReposError,
+    refetch: refetchRepositories,
   } = useGetRepositoriesQuery();
+
   const {
     data: scans,
     isLoading: isScansLoading,
     isError: isScansError,
-  } = useGetScanCountQuery(undefined, {
-    refetchOnMountOrArgChange: true,
-  });
+    refetch: refetchScanCount,
+  } = useGetScanCountQuery();
 
   const repositoryCount = repositories?.length ?? 0;
   const scanCount = scans?.count ?? 0;
+  const handleRefresh = async () => {
+    await Promise.all([refetchRepositories(), refetchScanCount()]);
+  };
 
   return (
     <>
-      <Heading size="lg" mb={6}>
-        Dashboard
-      </Heading>
+      <Flex justify="space-between" align="center" mb={6}>
+        <Heading size="lg">Dashboard</Heading>
 
-      <SimpleGrid columns={{ base: 1, md: 3 }} gap={6}>
+        <Button
+          onClick={handleRefresh}
+          loading={isReposLoading || isScansLoading}
+        >
+          Refresh
+        </Button>
+      </Flex>
+
+      <SimpleGrid columns={{ base: 1, md: 2 }} gap={6}>
         <Box p={6} borderWidth="1px" borderRadius="lg">
           <Stat.Root>
             <Stat.Label>Repositories</Stat.Label>
@@ -64,14 +77,6 @@ const Dashboard = () => {
                 scanCount
               )}
             </Stat.ValueText>
-          </Stat.Root>
-        </Box>
-
-        <Box p={6} borderWidth="1px" borderRadius="lg">
-          <Stat.Root>
-            <Stat.Label>Issues</Stat.Label>
-
-            <Stat.ValueText>0</Stat.ValueText>
           </Stat.Root>
         </Box>
       </SimpleGrid>
