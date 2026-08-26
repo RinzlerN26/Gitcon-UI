@@ -6,12 +6,27 @@ import {
   Text,
   Spinner,
 } from "@chakra-ui/react";
-import { useGetRepositoriesQuery } from "../features/github/githubApi";
+import {
+  useGetRepositoriesQuery,
+  useGetScanCountQuery,
+} from "../features/github/githubApi";
 
 const Dashboard = () => {
-  const { data: repositories, isLoading, isError } = useGetRepositoriesQuery();
+  const {
+    data: repositories,
+    isLoading: isReposLoading,
+    isError: isReposError,
+  } = useGetRepositoriesQuery();
+  const {
+    data: scans,
+    isLoading: isScansLoading,
+    isError: isScansError,
+  } = useGetScanCountQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
 
   const repositoryCount = repositories?.length ?? 0;
+  const scanCount = scans?.count ?? 0;
 
   return (
     <>
@@ -25,9 +40,9 @@ const Dashboard = () => {
             <Stat.Label>Repositories</Stat.Label>
 
             <Stat.ValueText>
-              {isLoading ? (
+              {isReposLoading ? (
                 <Spinner size="sm" />
-              ) : isError ? (
+              ) : isReposError ? (
                 "—"
               ) : (
                 repositoryCount
@@ -40,7 +55,15 @@ const Dashboard = () => {
           <Stat.Root>
             <Stat.Label>Security Scans</Stat.Label>
 
-            <Stat.ValueText>0</Stat.ValueText>
+            <Stat.ValueText>
+              {isScansLoading ? (
+                <Spinner size="sm" />
+              ) : isScansError ? (
+                "—"
+              ) : (
+                scanCount
+              )}
+            </Stat.ValueText>
           </Stat.Root>
         </Box>
 

@@ -78,6 +78,10 @@ export interface ScanHistory {
   createdAt: string;
 }
 
+export interface ScanCountResponse {
+  count: number;
+}
+
 export const githubApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getGithubCredential: builder.query<GithubCredential, void>({
@@ -134,7 +138,10 @@ export const githubApi = baseApi.injectEndpoints({
       }),
     }),
     getScanHistory: builder.query<ScanHistory[], void>({
-      query: () => "/security/scans",
+      query: () => "/security/scans/history",
+    }),
+    getScanCount: builder.query<ScanCountResponse, void>({
+      query: () => "/security/scans/count",
     }),
   }),
   overrideExisting: false,
@@ -150,4 +157,5 @@ export const {
   useCreateIssueMutation,
   useScanForSecretsMutation,
   useGetScanHistoryQuery,
+  useGetScanCountQuery,
 } = githubApi;
