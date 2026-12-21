@@ -90,6 +90,10 @@ const ScanHistory = () => {
                     <Badge colorPalette={getStatusColor(scan.status)}>
                       {scan.status}
                     </Badge>
+
+                    {scan.skippedFiles.length > 0 && (
+                      <Badge colorPalette="orange">INCOMPLETE</Badge>
+                    )}
                   </Flex>
 
                   <Text fontSize="sm" color="gray.500" mt={2}>
@@ -115,6 +119,20 @@ const ScanHistory = () => {
                   </Text>
                 </Box>
               </Flex>
+
+              {scan.skippedFiles.length > 0 && (
+                <Box as="details" mt={4} fontSize="sm" textAlign="left">
+                  <Box as="summary" color="orange.600" cursor="pointer">
+                    Not scanned ({scan.skippedFiles.length}) - review manually
+                  </Box>
+
+                  {scan.skippedFiles.map((file) => (
+                    <Text key={file.fileName} mt={2} wordBreak="break-all">
+                      {file.fileName}: {file.reason}
+                    </Text>
+                  ))}
+                </Box>
+              )}
             </Box>
           ))}
         </Stack>

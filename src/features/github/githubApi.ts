@@ -93,6 +93,7 @@ export interface ScanHistory {
   startedAt: string;
   completedAt: string | null;
   createdAt: string;
+  skippedFiles: SkippedFile[];
 }
 
 export interface ScanCountResponse {
