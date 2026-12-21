@@ -107,7 +107,7 @@ const ScanHistory = () => {
                   </Text>
 
                   <Text fontSize="lg" fontWeight="semibold">
-                    {scan.totalFindings}
+                    {scan.status === "COMPLETED" ? scan.totalFindings : "—"}
                   </Text>
 
                   <Text fontSize="sm" color="gray.500" mt={1}>
