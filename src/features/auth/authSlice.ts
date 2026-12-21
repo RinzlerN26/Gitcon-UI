@@ -4,6 +4,7 @@ interface AuthState {
   token: string | null;
   username: string | null;
   isAuthenticated: boolean;
+  isSessionExpired: boolean;
 }
 
 const token = localStorage.getItem("gitcon_token");
@@ -13,6 +14,7 @@ const initialState: AuthState = {
   token,
   username,
   isAuthenticated: !!token,
+  isSessionExpired: false,
 };
 
 const authSlice = createSlice({
@@ -29,6 +31,7 @@ const authSlice = createSlice({
       state.token = action.payload.token;
       state.username = action.payload.username;
       state.isAuthenticated = true;
+      state.isSessionExpired = false;
 
       localStorage.setItem("gitcon_token", action.payload.token);
 
@@ -43,9 +46,19 @@ const authSlice = createSlice({
       localStorage.removeItem("gitcon_token");
       localStorage.removeItem("gitcon_username");
     },
+
+    sessionExpired: (state) => {
+      state.token = null;
+      state.username = null;
+      state.isAuthenticated = false;
+      state.isSessionExpired = true;
+
+      localStorage.removeItem("gitcon_token");
+      localStorage.removeItem("gitcon_username");
+    },
   },
 });
 
-export const { setCredentials, logout } = authSlice.actions;
+export const { setCredentials, logout, sessionExpired } = authSlice.actions;
 
 export default authSlice.reducer;

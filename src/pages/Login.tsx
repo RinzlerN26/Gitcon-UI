@@ -9,7 +9,7 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
-import { useAppDispatch } from "../store/hooks";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { setCredentials } from "../features/auth/authSlice";
 import { Link as RouterLink } from "react-router-dom";
 import { useLoginMutation } from "../features/auth/authApi";
@@ -17,6 +17,9 @@ import { useLoginMutation } from "../features/auth/authApi";
 const Login = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const isSessionExpired = useAppSelector(
+    (state) => state.auth.isSessionExpired,
+  );
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -77,6 +80,12 @@ const Login = () => {
                 Sign in to your account
               </Text>
             </Box>
+
+            {isSessionExpired && !error && (
+              <Text color="orange.600" fontSize="sm" textAlign="center">
+                Your session has expired. Please sign in again.
+              </Text>
+            )}
 
             <form onSubmit={handleSubmit}>
               <Stack gap={5}>

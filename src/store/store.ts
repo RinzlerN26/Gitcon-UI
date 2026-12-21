@@ -1,6 +1,22 @@
-import { configureStore } from "@reduxjs/toolkit";
-import authReducer from "../features/auth/authSlice";
+import {
+  configureStore,
+  createListenerMiddleware,
+  isAnyOf,
+} from "@reduxjs/toolkit";
+import authReducer, {
+  logout,
+  sessionExpired,
+} from "../features/auth/authSlice";
 import baseApi from "../services/baseApi";
+
+const authListener = createListenerMiddleware();
+
+authListener.startListening({
+  matcher: isAnyOf(logout, sessionExpired),
+  effect: (_action, listenerApi) => {
+    listenerApi.dispatch(baseApi.util.resetApiState());
+  },
+});
 
 export const store = configureStore({
   reducer: {
@@ -8,7 +24,9 @@ export const store = configureStore({
     [baseApi.reducerPath]: baseApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().concat(baseApi.middleware),
+    getDefaultMiddleware()
+      .prepend(authListener.middleware)
+      .concat(baseApi.middleware),
 });
 
 export type RootState = ReturnType<typeof store.getState>;

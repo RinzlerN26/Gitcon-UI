@@ -79,6 +79,11 @@ const Security = () => {
     }
   };
 
+  const isIncomplete =
+    !!scanResult &&
+    !scanResult.secretsFound &&
+    scanResult.skippedFiles.length > 0;
+
   return (
     <Box>
       <Heading size="lg" mb={2}>
@@ -192,10 +197,20 @@ const Security = () => {
             <Heading size="md">Scan Result</Heading>
 
             <Badge
-              colorPalette={scanResult.secretsFound ? "red" : "green"}
+              colorPalette={
+                scanResult.secretsFound
+                  ? "red"
+                  : isIncomplete
+                    ? "orange"
+                    : "green"
+              }
               fontSize="sm"
             >
-              {scanResult.secretsFound ? "Secrets Found" : "No Secrets Found"}
+              {scanResult.secretsFound
+                ? "Secrets Found"
+                : isIncomplete
+                  ? "Scan Incomplete"
+                  : "No Secrets Found"}
             </Badge>
           </Flex>
 
@@ -212,7 +227,9 @@ const Security = () => {
                     ? "green"
                     : scanResult.riskLevel === "MEDIUM"
                       ? "yellow"
-                      : "red"
+                      : scanResult.riskLevel === "UNKNOWN"
+                        ? "orange"
+                        : "red"
                 }
               >
                 {scanResult.riskLevel}
@@ -247,10 +264,34 @@ const Security = () => {
               </Text>
             </Box>
           </SimpleGrid>
+          {scanResult.skippedFiles.length > 0 && (
+            <Box
+              borderWidth="1px"
+              borderColor="orange.300"
+              borderRadius="md"
+              p={5}
+              mb={4}
+            >
+              <Text color="orange.600" fontWeight="medium" mb={2}>
+                Not scanned ({scanResult.skippedFiles.length}) - review manually
+              </Text>
+
+              {scanResult.skippedFiles.map((file) => (
+                <Text key={file.fileName} fontSize="sm" wordBreak="break-all">
+                  {file.fileName}: {file.reason}
+                </Text>
+              ))}
+            </Box>
+          )}
           {!scanResult.secretsFound || scanResult.findings.length === 0 ? (
             <Box borderWidth="1px" borderRadius="md" p={5}>
-              <Text color="green.600" fontWeight="medium">
-                No secrets were detected in this commit.
+              <Text
+                color={isIncomplete ? "orange.600" : "green.600"}
+                fontWeight="medium"
+              >
+                {isIncomplete
+                  ? "No secrets found in the scanned files, but some files were not scanned."
+                  : "No secrets were detected in this commit."}
               </Text>
             </Box>
           ) : (

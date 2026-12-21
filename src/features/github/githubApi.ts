@@ -48,6 +48,11 @@ export interface SecretFinding {
   confidence: string;
 }
 
+export interface SkippedFile {
+  fileName: string;
+  reason: string;
+}
+
 export interface SecretsDetectionRequest {
   owner: string;
   repository: string;
@@ -60,6 +65,7 @@ export interface SecretsDetectionResponse {
   author: string;
   secretsFound: boolean;
   findings: SecretFinding[];
+  skippedFiles: SkippedFile[];
   riskLevel: string;
   timestamp: string;
   scanId: string;
