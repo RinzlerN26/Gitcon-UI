@@ -22,6 +22,7 @@ import {
   useCreateIssueMutation,
   useGetCommitsQuery,
 } from "../features/github/githubApi";
+import { getErrorMessage } from "../services/getErrorMessage";
 import { useState } from "react";
 
 const RepositoryDetails = () => {
@@ -65,8 +66,14 @@ const RepositoryDetails = () => {
   const [issueBody, setIssueBody] = useState("");
   const [isCreateIssueOpen, setIsCreateIssueOpen] = useState(false);
 
-  const [createIssue, { isLoading: isCreatingIssue }] =
-    useCreateIssueMutation();
+  const [
+    createIssue,
+    {
+      isLoading: isCreatingIssue,
+      error: createIssueError,
+      reset: resetCreateIssue,
+    },
+  ] = useCreateIssueMutation();
 
   const handleCreateIssue = async () => {
     if (!owner || !repo || !issueTitle.trim()) {
@@ -97,8 +104,13 @@ const RepositoryDetails = () => {
         }
       }
     } catch {
-      // Error.
+      // The dialog shows createIssueError.
     }
+  };
+
+  const closeCreateIssue = () => {
+    setIsCreateIssueOpen(false);
+    resetCreateIssue();
   };
 
   if (!owner || !repo) {
@@ -381,10 +393,7 @@ const RepositoryDetails = () => {
           </Box>
         </Tabs.Content>
       </Tabs.Root>
-      <Dialog.Root
-        open={isCreateIssueOpen}
-        onOpenChange={(details) => setIsCreateIssueOpen(details.open)}
-      >
+      <Dialog.Root open={isCreateIssueOpen} onOpenChange={closeCreateIssue}>
         <Dialog.Backdrop />
 
         <Dialog.Positioner>
@@ -415,14 +424,20 @@ const RepositoryDetails = () => {
                     rows={6}
                   />
                 </Field.Root>
+
+                {createIssueError && (
+                  <Text color="red.500" fontSize="sm">
+                    {getErrorMessage(
+                      createIssueError,
+                      "Unable to create the issue. Please try again.",
+                    )}
+                  </Text>
+                )}
               </Stack>
             </Dialog.Body>
 
             <Dialog.Footer>
-              <Button
-                variant="outline"
-                onClick={() => setIsCreateIssueOpen(false)}
-              >
+              <Button variant="outline" onClick={closeCreateIssue}>
                 Cancel
               </Button>
 

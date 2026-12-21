@@ -12,6 +12,7 @@ import {
 import { useAppDispatch } from "../store/hooks";
 import { setCredentials } from "../features/auth/authSlice";
 import { useRegisterMutation } from "../features/auth/authApi";
+import { getErrorMessage } from "../services/getErrorMessage";
 
 const SignUp = () => {
   const navigate = useNavigate();
@@ -26,6 +27,18 @@ const SignUp = () => {
     event.preventDefault();
 
     setError("");
+
+    if (!/^[A-Za-z0-9._-]{3,30}$/.test(username)) {
+      setError(
+        "Username must be 3 to 30 characters: letters, numbers, dot, underscore or hyphen",
+      );
+      return;
+    }
+
+    if (password.length < 8 || password.length > 64) {
+      setError("Password must be 8 to 64 characters");
+      return;
+    }
 
     if (password !== confirmPassword) {
       setError("Passwords do not match");
@@ -47,12 +60,9 @@ const SignUp = () => {
 
       navigate("/dashboard");
     } catch (err: unknown) {
-      const error = err as { status: number };
-      if (error?.status === 409) {
-        setError("Username already exists");
-      } else {
-        setError("Unable to create account. Please try again.");
-      }
+      setError(
+        getErrorMessage(err, "Unable to create account. Please try again."),
+      );
     }
   };
 
@@ -92,6 +102,10 @@ const SignUp = () => {
                   onChange={(event) => setUsername(event.target.value)}
                   placeholder="Enter your username"
                 />
+                <Field.HelperText textAlign="left">
+                  3 to 30 characters: letters, numbers, dot, underscore or
+                  hyphen
+                </Field.HelperText>
               </Field.Root>
 
               <Field.Root required>
@@ -103,6 +117,7 @@ const SignUp = () => {
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="Create a password"
                 />
+                <Field.HelperText>8 to 64 characters</Field.HelperText>
               </Field.Root>
 
               <Field.Root required>

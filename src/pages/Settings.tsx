@@ -6,10 +6,12 @@ import {
   useSaveGithubCredentialMutation,
   useDeleteGithubCredentialMutation,
 } from "../features/github/githubApi";
+import { getErrorMessage } from "../services/getErrorMessage";
 
 const Settings = () => {
   const [githubUsername, setGithubUsername] = useState("");
   const [accessToken, setAccessToken] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
 
   const {
     data: credential,
@@ -24,28 +26,40 @@ const Settings = () => {
     useDeleteGithubCredentialMutation();
 
   const handleConnect = async () => {
-    if (!githubUsername || !accessToken) {
+    setErrorMessage("");
+
+    if (!githubUsername.trim() || !accessToken.trim()) {
+      setErrorMessage("GitHub username and access token are required");
       return;
     }
 
     try {
       await saveCredential({
-        githubUsername,
-        accessToken,
+        githubUsername: githubUsername.trim(),
+        accessToken: accessToken.trim(),
       }).unwrap();
 
       setGithubUsername("");
       setAccessToken("");
     } catch (error) {
-      console.error("Failed to connect GitHub:", error);
+      setErrorMessage(
+        getErrorMessage(error, "Unable to connect GitHub. Please try again."),
+      );
     }
   };
 
   const handleDisconnect = async () => {
+    setErrorMessage("");
+
     try {
       await deleteCredential().unwrap();
     } catch (error) {
-      console.error("Failed to disconnect GitHub:", error);
+      setErrorMessage(
+        getErrorMessage(
+          error,
+          "Unable to disconnect GitHub. Please try again.",
+        ),
+      );
     }
   };
 
@@ -64,6 +78,12 @@ const Settings = () => {
       <Text color="gray.500" mb={8}>
         Manage your GitHub connection.
       </Text>
+
+      {errorMessage && (
+        <Text color="red.500" fontSize="sm" mb={4}>
+          {errorMessage}
+        </Text>
+      )}
 
       {isConnected ? (
         <Box borderWidth="1px" borderRadius="lg" p={6}>
