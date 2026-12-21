@@ -312,7 +312,10 @@ const Security = () => {
                       <Text fontWeight="semibold">{finding.secretType}</Text>
 
                       <Text fontSize="sm" color="gray.500" mt={1}>
-                        {finding.fileName} · Line {finding.lineNumber}
+                        {finding.fileName} ·{" "}
+                        {finding.lineNumber
+                          ? `Line ${finding.lineNumber}`
+                          : "Line unknown"}
                       </Text>
                     </Box>
 

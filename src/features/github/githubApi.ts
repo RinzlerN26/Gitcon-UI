@@ -44,7 +44,7 @@ export interface SecretFinding {
   severity: string;
   description: string;
   lineContext: string;
-  lineNumber: number;
+  lineNumber: number | null;
   confidence: string;
 }
 
