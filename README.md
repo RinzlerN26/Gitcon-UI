@@ -1,8 +1,10 @@
 # GitCon UI
 
+[![CI](https://github.com/RinzlerN26/Gitcon-UI/actions/workflows/ci.yml/badge.svg)](https://github.com/RinzlerN26/Gitcon-UI/actions/workflows/ci.yml)
+
 GitCon UI is the React-based web dashboard for GitCon.
 
-It provides a graphical interface for interacting with the GitCon backend, including GitHub repositories, issues, commits, pull requests, and security scanning.
+It provides a graphical interface for interacting with the GitCon backend, including GitHub repositories, issues, commits, and security scanning.
 
 ---
 
@@ -11,8 +13,7 @@ It provides a graphical interface for interacting with the GitCon backend, inclu
 - GitHub repository management
 - Issue management
 - Commit browsing
-- Pull request creation
-- Security scanning
+- Security scanning and scan history
 - GitHub credential management
 - JWT-based authentication
 - Responsive dashboard UI
@@ -28,7 +29,6 @@ It provides a graphical interface for interacting with the GitCon backend, inclu
 - RTK Query
 - React Router
 - Chakra UI
-- Axios
 - React Icons
 
 ---
@@ -380,6 +380,18 @@ npm run lint
 ```
 
 Runs ESLint.
+
+---
+
+## Test
+
+```bash
+npm test
+```
+
+Runs the Vitest suite. The tests render the real pages against a mocked API, so the backend is not needed.
+
+GitHub Actions runs lint, tests and the production build on every push to `main` and on every pull request.
 
 ---
 
