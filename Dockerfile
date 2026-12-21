@@ -8,13 +8,11 @@ RUN npm ci
 
 COPY . .
 
+ENV VITE_API_BASE_URL=/api
+
 RUN npm run build
 
 
-FROM alpine:3.22
+FROM nginx:1.30-alpine
 
-WORKDIR /usr/share/nginx/html
-
-COPY --from=build /app/dist .
-
-CMD ["sh", "-c", "tail -f /dev/null"]
+COPY --from=build /app/dist /usr/share/nginx/html
