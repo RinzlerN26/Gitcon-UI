@@ -20,7 +20,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import {
   useGetIssuesQuery,
   useCreateIssueMutation,
-  useGetCommitsQuery,
+  useGetCommitsInfiniteQuery,
+  mergeCommitPages,
 } from "../features/github/githubApi";
 import { getErrorMessage } from "../services/getErrorMessage";
 import { useState } from "react";
@@ -34,7 +35,7 @@ const RepositoryDetails = () => {
   }>();
 
   const {
-    data: issues = [],
+    data: issuePage,
     isLoading: issuesLoading,
     isError: issuesError,
     refetch: refetchIssues,
@@ -49,10 +50,13 @@ const RepositoryDetails = () => {
   );
 
   const {
-    data: commits = [],
+    data: commitPages,
     isLoading: commitsLoading,
     isError: commitsError,
-  } = useGetCommitsQuery(
+    isFetchingNextPage: isLoadingMoreCommits,
+    hasNextPage: hasMoreCommits,
+    fetchNextPage: fetchMoreCommits,
+  } = useGetCommitsInfiniteQuery(
     {
       owner: owner!,
       repo: repo!,
@@ -61,6 +65,9 @@ const RepositoryDetails = () => {
       skip: !owner || !repo,
     },
   );
+
+  const issues = issuePage?.items ?? [];
+  const commits = mergeCommitPages(commitPages?.pages);
 
   const [issueTitle, setIssueTitle] = useState("");
   const [issueBody, setIssueBody] = useState("");
@@ -95,7 +102,7 @@ const RepositoryDetails = () => {
 
         const result = await refetchIssues();
 
-        const newIssueExists = result.data?.some(
+        const newIssueExists = result.data?.items.some(
           (issue) => issue.title === issueTitle.trim(),
         );
 
@@ -186,19 +193,21 @@ const RepositoryDetails = () => {
                   Open Issues
                 </Text>
 
-                <Heading size="2xl">{issues.length}</Heading>
+                <Heading size="2xl">
+                  {issues.length}
+                  {issuePage?.hasMore && "+"}
+                </Heading>
               </Box>
 
               <Box borderWidth="1px" borderRadius="lg" p={6}>
                 <Text fontSize="sm" color="gray.500" mb={2}>
-                  Recent Commits
+                  Commits
                 </Text>
 
-                <Heading size="2xl">{commits.length}</Heading>
-
-                <Text fontSize="sm" color="gray.500" mt={2}>
-                  Showing up to 100 commits
-                </Text>
+                <Heading size="2xl">
+                  {commits.length}
+                  {hasMoreCommits && "+"}
+                </Heading>
               </Box>
             </SimpleGrid>
             <Box borderWidth="1px" borderRadius="lg" p={6} mb={8}>
@@ -311,6 +320,12 @@ const RepositoryDetails = () => {
                     </Flex>
                   </Box>
                 ))}
+
+                {issuePage?.hasMore && (
+                  <Text color="gray.500" fontSize="sm" textAlign="center">
+                    This repository has more issues. View them on GitHub.
+                  </Text>
+                )}
               </Stack>
             )}
           </Box>
@@ -327,7 +342,7 @@ const RepositoryDetails = () => {
               </Flex>
             )}
 
-            {commitsError && (
+            {commitsError && commits.length === 0 && (
               <Box borderWidth="1px" borderRadius="lg" p={6}>
                 <Text color="red.500">Unable to load repository commits.</Text>
               </Box>
@@ -345,7 +360,7 @@ const RepositoryDetails = () => {
               </Box>
             )}
 
-            {!commitsLoading && !commitsError && commits.length > 0 && (
+            {commits.length > 0 && (
               <Stack gap={3}>
                 {commits.map((commit) => (
                   <Box
@@ -388,6 +403,23 @@ const RepositoryDetails = () => {
                     </Flex>
                   </Box>
                 ))}
+
+                {commitsError && (
+                  <Text color="red.500" fontSize="sm">
+                    Unable to load more commits. Please try again.
+                  </Text>
+                )}
+
+                {hasMoreCommits && (
+                  <Button
+                    variant="outline"
+                    alignSelf="center"
+                    loading={isLoadingMoreCommits}
+                    onClick={() => fetchMoreCommits()}
+                  >
+                    Load more commits
+                  </Button>
+                )}
               </Stack>
             )}
           </Box>

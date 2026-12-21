@@ -13,7 +13,8 @@ import {
 
 import {
   useGetRepositoriesQuery,
-  useGetCommitsQuery,
+  useGetCommitsInfiniteQuery,
+  mergeCommitPages,
   useScanForSecretsMutation,
   type SecretsDetectionResponse,
 } from "../features/github/githubApi";
@@ -32,7 +33,14 @@ const Security = () => {
 
   const [owner, repo] = selectedRepository.split("/");
 
-  const { data: commits = [], isLoading: commitsLoading } = useGetCommitsQuery(
+  const {
+    currentData: commitPages,
+    isFetching: commitsFetching,
+    isError: commitsError,
+    isFetchingNextPage: isLoadingMoreCommits,
+    hasNextPage: hasMoreCommits,
+    fetchNextPage: fetchMoreCommits,
+  } = useGetCommitsInfiniteQuery(
     {
       owner,
       repo,
@@ -41,6 +49,9 @@ const Security = () => {
       skip: !owner || !repo,
     },
   );
+
+  const commits = mergeCommitPages(commitPages?.pages);
+  const commitsLoading = commitsFetching && !commitPages;
 
   const [scanForSecrets, { isLoading: isScanning, error: scanError }] =
     useScanForSecretsMutation();
@@ -152,6 +163,24 @@ const Security = () => {
 
               <NativeSelect.Indicator />
             </NativeSelect.Root>
+
+            {commitsError && (
+              <Text color="red.500" fontSize="sm" mt={2}>
+                Unable to load commits. Please try again.
+              </Text>
+            )}
+
+            {hasMoreCommits && (
+              <Button
+                variant="outline"
+                size="sm"
+                mt={2}
+                loading={isLoadingMoreCommits}
+                onClick={() => fetchMoreCommits()}
+              >
+                Load more commits
+              </Button>
+            )}
           </Box>
           <Box>
             <Text fontSize="sm" fontWeight="medium" mb={2}>

@@ -31,6 +31,17 @@ export interface Commit {
   htmlUrl: string;
 }
 
+export interface Page<T> {
+  items: T[];
+  hasMore: boolean;
+}
+
+export const mergeCommitPages = (pages: Page<Commit>[] = []): Commit[] => [
+  ...new Map(
+    pages.flatMap((page) => page.items).map((commit) => [commit.sha, commit]),
+  ).values(),
+];
+
 export interface CreateIssueRequest {
   owner: string;
   repo: string;
@@ -117,7 +128,7 @@ export const githubApi = baseApi.injectEndpoints({
     getRepositories: builder.query<Repository[], void>({
       query: () => "/github/repos",
     }),
-    getIssues: builder.query<Issue[], { owner: string; repo: string }>({
+    getIssues: builder.query<Page<Issue>, { owner: string; repo: string }>({
       query: ({ owner, repo }) => `/github/${owner}/${repo}/issues`,
       providesTags: ["GithubIssues"],
     }),
@@ -129,8 +140,18 @@ export const githubApi = baseApi.injectEndpoints({
       }),
     }),
 
-    getCommits: builder.query<Commit[], { owner: string; repo: string }>({
-      query: ({ owner, repo }) => `/github/${owner}/${repo}/commits`,
+    getCommits: builder.infiniteQuery<
+      Page<Commit>,
+      { owner: string; repo: string },
+      number
+    >({
+      infiniteQueryOptions: {
+        initialPageParam: 1,
+        getNextPageParam: (lastPage, _allPages, lastPageParam) =>
+          lastPage.hasMore ? lastPageParam + 1 : undefined,
+      },
+      query: ({ queryArg: { owner, repo }, pageParam }) =>
+        `/github/${owner}/${repo}/commits?page=${pageParam}`,
       providesTags: ["GithubCommits"],
     }),
     scanForSecrets: builder.mutation<
@@ -159,7 +180,7 @@ export const {
   useDeleteGithubCredentialMutation,
   useGetRepositoriesQuery,
   useGetIssuesQuery,
-  useGetCommitsQuery,
+  useGetCommitsInfiniteQuery,
   useCreateIssueMutation,
   useScanForSecretsMutation,
   useGetScanHistoryQuery,
