@@ -1,18 +1,26 @@
 import { screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
-import type { SecretsDetectionResponse } from "../features/github/githubApi";
+import type { ScanResult } from "../features/github/githubApi";
 import { renderApp, signIn } from "../test/renderApp";
 import { mockApi, mockCommits } from "../test/server";
 
-const CLEAN: SecretsDetectionResponse = {
-  fileName: "",
+const CLEAN: ScanResult = {
+  scanId: "scan-1",
+  scanType: "SECRETS",
+  owner: "octo",
+  repository: "one",
+  commitHash: "sha-first",
+  status: "COMPLETED",
+  totalFiles: 1,
+  scannedFiles: 1,
   author: "Octo",
+  riskLevel: "LOW",
   secretsFound: false,
   findings: [],
   skippedFiles: [],
-  riskLevel: "LOW",
-  timestamp: "2026-01-01T10:00:00",
-  scanId: "scan-1",
+  errorMessage: null,
+  startedAt: "2026-01-01T10:00:00",
+  completedAt: "2026-01-01T10:00:05",
 };
 
 const finding = {
@@ -34,6 +42,17 @@ beforeEach(() => {
   mockCommits("octo/one", [["first"], ["second"]]);
 });
 
+const mockScan = (result: ScanResult) => {
+  mockApi("get", `/security/scans/${result.scanId}`, { ...result });
+
+  return mockApi(
+    "post",
+    "/security/scan-secrets",
+    { scanId: result.scanId },
+    202,
+  );
+};
+
 const selectRepository = async (
   user: ReturnType<typeof renderApp>,
   name: string,
@@ -52,7 +71,7 @@ const runScan = async () => {
 };
 
 test("a clean scan says no secrets were found", async () => {
-  const requests = mockApi("post", "/security/scan-secrets", CLEAN);
+  const requests = mockScan(CLEAN);
 
   await runScan();
 
@@ -68,7 +87,7 @@ test("a clean scan says no secrets were found", async () => {
 });
 
 test("a scan with skipped files is never shown as clean", async () => {
-  mockApi("post", "/security/scan-secrets", {
+  mockScan({
     ...CLEAN,
     riskLevel: "UNKNOWN",
     skippedFiles: [{ fileName: "tool.exe", reason: "Binary file" }],
@@ -82,7 +101,7 @@ test("a scan with skipped files is never shown as clean", async () => {
 });
 
 test("findings show their line, or say it is unknown", async () => {
-  mockApi("post", "/security/scan-secrets", {
+  mockScan({
     ...CLEAN,
     secretsFound: true,
     riskLevel: "HIGH",
@@ -97,14 +116,18 @@ test("findings show their line, or say it is unknown", async () => {
 });
 
 test("a failed scan shows an error and no result", async () => {
-  mockApi("post", "/security/scan-secrets", {}, 502);
+  mockScan({
+    ...CLEAN,
+    status: "FAILED",
+    riskLevel: null,
+    errorMessage: "AI analysis failed",
+  });
 
   await runScan();
 
-  expect(
-    await screen.findByText(/Unable to complete the security scan/),
-  ).toBeInTheDocument();
+  expect(await screen.findByText("AI analysis failed")).toBeInTheDocument();
   expect(screen.queryByText("Scan Result")).not.toBeInTheDocument();
+  expect(screen.queryByText("No Secrets Found")).not.toBeInTheDocument();
 });
 
 test("load more adds the next page of commits", async () => {

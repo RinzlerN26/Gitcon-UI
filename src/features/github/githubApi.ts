@@ -71,15 +71,27 @@ export interface SecretsDetectionRequest {
   scanType: string;
 }
 
-export interface SecretsDetectionResponse {
-  fileName: string;
-  author: string;
+export interface ScanStartedResponse {
+  scanId: string;
+}
+
+export interface ScanResult {
+  scanId: string;
+  scanType: string;
+  owner: string;
+  repository: string;
+  commitHash: string;
+  status: string;
+  totalFiles: number | null;
+  scannedFiles: number;
+  author: string | null;
+  riskLevel: string | null;
   secretsFound: boolean;
   findings: SecretFinding[];
   skippedFiles: SkippedFile[];
-  riskLevel: string;
-  timestamp: string;
-  scanId: string;
+  errorMessage: string | null;
+  startedAt: string;
+  completedAt: string | null;
 }
 
 export interface ScanHistory {
@@ -156,7 +168,7 @@ export const githubApi = baseApi.injectEndpoints({
       providesTags: ["GithubCommits"],
     }),
     scanForSecrets: builder.mutation<
-      SecretsDetectionResponse,
+      ScanStartedResponse,
       SecretsDetectionRequest
     >({
       query: (body) => ({
@@ -164,6 +176,9 @@ export const githubApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
+    }),
+    getScanResult: builder.query<ScanResult, string>({
+      query: (scanId) => `/security/scans/${encodeURIComponent(scanId)}`,
     }),
     getScanHistory: builder.query<ScanHistory[], void>({
       query: () => "/security/scans/history",
@@ -184,6 +199,7 @@ export const {
   useGetCommitsInfiniteQuery,
   useCreateIssueMutation,
   useScanForSecretsMutation,
+  useGetScanResultQuery,
   useGetScanHistoryQuery,
   useGetScanCountQuery,
 } = githubApi;

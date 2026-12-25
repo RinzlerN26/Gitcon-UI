@@ -1,12 +1,14 @@
 import {
   Badge,
   Box,
+  Button,
   Flex,
   Heading,
   Spinner,
   Stack,
   Text,
 } from "@chakra-ui/react";
+import { Link } from "react-router-dom";
 
 import { useGetScanHistoryQuery } from "../features/github/githubApi";
 
@@ -17,6 +19,13 @@ const ScanHistory = () => {
     isError,
   } = useGetScanHistoryQuery(undefined, {
     refetchOnMountOrArgChange: true,
+  });
+
+  const hasRunningScan = scans.some((scan) => scan.status === "RUNNING");
+
+  useGetScanHistoryQuery(undefined, {
+    skip: !hasRunningScan,
+    pollingInterval: 5000,
   });
 
   const getStatusColor = (status: string) => {
@@ -117,6 +126,12 @@ const ScanHistory = () => {
                   <Text fontSize="sm" color="gray.500" mt={1}>
                     {formatDate(scan.createdAt)}
                   </Text>
+
+                  <Button asChild size="sm" variant="outline" mt={3}>
+                    <Link to={`/security?scan=${scan.scanId}`}>
+                      View result
+                    </Link>
+                  </Button>
                 </Box>
               </Flex>
 

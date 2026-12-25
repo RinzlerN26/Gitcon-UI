@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Badge,
   Box,
@@ -6,6 +7,7 @@ import {
   Flex,
   Heading,
   NativeSelect,
+  Progress,
   SimpleGrid,
   Stack,
   Text,
@@ -16,17 +18,27 @@ import {
   useGetCommitsInfiniteQuery,
   mergeCommitPages,
   useScanForSecretsMutation,
-  type SecretsDetectionResponse,
+  useGetScanResultQuery,
 } from "../features/github/githubApi";
+import { getErrorMessage } from "../services/getErrorMessage";
 
 const Security = () => {
   const [selectedRepository, setSelectedRepository] = useState("");
   const [selectedCommit, setSelectedCommit] = useState("");
   const [scanType, setScanType] = useState("SECRETS");
 
-  const [scanResult, setScanResult] = useState<SecretsDetectionResponse | null>(
-    null,
+  const [searchParams, setSearchParams] = useSearchParams();
+  const scanId = searchParams.get("scan") ?? "";
+
+  const { currentData: scan, isError: scanLoadError } = useGetScanResultQuery(
+    scanId,
+    { skip: !scanId, refetchOnMountOrArgChange: true },
   );
+
+  const isRunning = scan?.status === "RUNNING";
+  const scanResult = scan?.status === "COMPLETED" ? scan : null;
+
+  useGetScanResultQuery(scanId, { skip: !isRunning, pollingInterval: 2000 });
 
   const { data: repositories = [], isLoading: repositoriesLoading } =
     useGetRepositoriesQuery();
@@ -53,8 +65,15 @@ const Security = () => {
   const commits = mergeCommitPages(commitPages?.pages);
   const commitsLoading = commitsFetching && !commitPages;
 
-  const [scanForSecrets, { isLoading: isScanning, error: scanError }] =
-    useScanForSecretsMutation();
+  const [
+    scanForSecrets,
+    { isLoading: isStarting, error: startError, reset: clearStartError },
+  ] = useScanForSecretsMutation();
+
+  const closeScan = () => {
+    clearStartError();
+    setSearchParams({}, { replace: true });
+  };
 
   const handleRepositoryChange = (
     event: React.ChangeEvent<HTMLSelectElement>,
@@ -63,30 +82,29 @@ const Security = () => {
 
     setSelectedRepository(value);
     setSelectedCommit("");
-    setScanResult(null);
+    closeScan();
   };
 
   const handleCommitChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     setSelectedCommit(event.target.value);
-    setScanResult(null);
+    closeScan();
   };
 
   const handleScan = async () => {
     if (!owner || !repo || !selectedCommit) {
       return;
     }
-    setScanResult(null);
-    try {
-      const result = await scanForSecrets({
-        owner,
-        repository: repo,
-        commitHash: selectedCommit,
-        scanType,
-      }).unwrap();
+    closeScan();
 
-      setScanResult(result);
-    } catch {
-      setScanResult(null);
+    const { data } = await scanForSecrets({
+      owner,
+      repository: repo,
+      commitHash: selectedCommit,
+      scanType,
+    });
+
+    if (data) {
+      setSearchParams({ scan: data.scanId });
     }
   };
 
@@ -201,19 +219,78 @@ const Security = () => {
             width={{ base: "100%", md: "fit-content" }}
             alignSelf={{ base: "stretch", md: "flex-start" }}
             disabled={!selectedRepository || !selectedCommit}
-            loading={isScanning}
+            loading={isStarting || isRunning}
             onClick={handleScan}
           >
             Run Security Scan
           </Button>
 
-          {scanError && (
+          {startError && (
             <Text color="red.500" fontSize="sm">
-              Unable to complete the security scan. Please try again.
+              {getErrorMessage(
+                startError,
+                "Unable to start the security scan. Please try again.",
+              )}
             </Text>
           )}
         </Stack>
       </Box>
+      {scanLoadError && !scan && (
+        <Text color="red.500" mt={6}>
+          Unable to load this scan. Please try again.
+        </Text>
+      )}
+      {scan && isRunning && (
+        <Box borderWidth="1px" borderRadius="lg" p={6} mt={6}>
+          <Heading size="md" mb={2}>
+            Scan Running
+          </Heading>
+
+          <Text fontSize="sm" color="gray.500" mb={4}>
+            {scan.owner}/{scan.repository} · {scan.commitHash.substring(0, 7)}
+          </Text>
+
+          <Progress.Root
+            aria-label="Scan progress"
+            value={
+              scan.totalFiles
+                ? (scan.scannedFiles / scan.totalFiles) * 100
+                : null
+            }
+          >
+            <Progress.Track>
+              <Progress.Range />
+            </Progress.Track>
+          </Progress.Root>
+
+          <Text fontSize="sm" mt={3}>
+            {scan.totalFiles
+              ? `${scan.scannedFiles} of ${scan.totalFiles} files scanned`
+              : "Starting scan..."}
+          </Text>
+        </Box>
+      )}
+      {scan?.status === "FAILED" && (
+        <Box
+          borderWidth="1px"
+          borderColor="red.300"
+          borderRadius="lg"
+          p={6}
+          mt={6}
+        >
+          <Heading size="md" mb={2}>
+            Scan Failed
+          </Heading>
+
+          <Text fontSize="sm" color="gray.500" mb={4}>
+            {scan.owner}/{scan.repository} · {scan.commitHash.substring(0, 7)}
+          </Text>
+
+          <Text color="red.500">
+            {scan.errorMessage ?? "The scan could not be completed."}
+          </Text>
+        </Box>
+      )}
       {scanResult && (
         <Box borderWidth="1px" borderRadius="lg" p={6} mt={6}>
           <Flex
@@ -223,7 +300,14 @@ const Security = () => {
             gap={3}
             mb={6}
           >
-            <Heading size="md">Scan Result</Heading>
+            <Box>
+              <Heading size="md">Scan Result</Heading>
+
+              <Text fontSize="sm" color="gray.500" mt={1}>
+                {scanResult.owner}/{scanResult.repository} ·{" "}
+                {scanResult.commitHash.substring(0, 7)}
+              </Text>
+            </Box>
 
             <Badge
               colorPalette={
@@ -258,10 +342,12 @@ const Security = () => {
                       ? "yellow"
                       : scanResult.riskLevel === "UNKNOWN"
                         ? "orange"
-                        : "red"
+                        : scanResult.riskLevel === null
+                          ? "gray"
+                          : "red"
                 }
               >
-                {scanResult.riskLevel}
+                {scanResult.riskLevel ?? "Not recorded"}
               </Badge>
             </Box>
 
@@ -289,7 +375,9 @@ const Security = () => {
               </Text>
 
               <Text fontSize="sm">
-                {new Date(scanResult.timestamp).toLocaleString()}
+                {scanResult.completedAt
+                  ? new Date(scanResult.completedAt).toLocaleString()
+                  : "—"}
               </Text>
             </Box>
           </SimpleGrid>

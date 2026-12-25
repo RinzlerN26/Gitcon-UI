@@ -4,7 +4,7 @@ export const getErrorMessage = (error: unknown, fallback: string): string => {
     data?: { message?: unknown };
   };
 
-  const isUserError = status === 400 || status === 409;
+  const isUserError = status === 400 || status === 409 || status === 503;
 
   return isUserError && typeof data?.message === "string"
     ? data.message

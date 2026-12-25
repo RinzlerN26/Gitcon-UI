@@ -128,6 +128,7 @@ For example:
 /api/github/{owner}/{repo}/issues
 /api/github/{owner}/{repo}/commits
 /api/security/scan-secrets
+/api/security/scans/{scanId}
 ```
 
 The frontend does not directly communicate with GitHub or Gemini.
