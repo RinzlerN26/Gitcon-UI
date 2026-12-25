@@ -30,10 +30,14 @@ const Security = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const scanId = searchParams.get("scan") ?? "";
 
-  const { currentData: scan, isError: scanLoadError } = useGetScanResultQuery(
-    scanId,
-    { skip: !scanId, refetchOnMountOrArgChange: true },
-  );
+  const {
+    currentData: scan,
+    isError: scanLoadError,
+    isFetching: isLoadingScan,
+  } = useGetScanResultQuery(scanId, {
+    skip: !scanId,
+    refetchOnMountOrArgChange: true,
+  });
 
   const isRunning = scan?.status === "RUNNING";
   const scanResult = scan?.status === "COMPLETED" ? scan : null;
@@ -219,7 +223,7 @@ const Security = () => {
             width={{ base: "100%", md: "fit-content" }}
             alignSelf={{ base: "stretch", md: "flex-start" }}
             disabled={!selectedRepository || !selectedCommit}
-            loading={isStarting || isRunning}
+            loading={isStarting || isLoadingScan || isRunning}
             onClick={handleScan}
           >
             Run Security Scan

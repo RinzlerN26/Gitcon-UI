@@ -1,4 +1,4 @@
-import { Box, Flex, Text, VStack } from "@chakra-ui/react";
+import { Box, Flex, SimpleGrid, Text } from "@chakra-ui/react";
 import {
   FiHome,
   FiGithub,
@@ -38,12 +38,18 @@ const navigation = [
 
 const Sidebar = () => {
   return (
-    <Box w="250px" borderRightWidth="1px" p={5}>
-      <Text fontSize="2xl" fontWeight="bold" mb={8}>
+    <Box
+      w={{ base: "100%", md: "250px" }}
+      flexShrink={0}
+      borderRightWidth={{ base: "0", md: "1px" }}
+      borderBottomWidth={{ base: "1px", md: "0" }}
+      p={{ base: 3, md: 5 }}
+    >
+      <Text fontSize="2xl" fontWeight="bold" mb={{ base: 2, md: 8 }}>
         Gitcon
       </Text>
 
-      <VStack align="stretch" gap={2}>
+      <SimpleGrid columns={{ base: 5, md: 1 }} gap={{ base: 1, md: 2 }}>
         {navigation.map((item) => {
           const Icon = item.icon;
 
@@ -51,22 +57,28 @@ const Sidebar = () => {
             <NavLink key={item.path} to={item.path}>
               {({ isActive }) => (
                 <Flex
+                  direction={{ base: "column", md: "row" }}
                   align="center"
-                  gap={3}
-                  px={4}
-                  py={3}
+                  gap={{ base: 1, md: 3 }}
+                  px={{ base: 0, md: 4 }}
+                  py={{ base: 2, md: 3 }}
                   borderRadius="md"
                   bg={isActive ? "gray.100" : "transparent"}
                 >
                   <Icon />
 
-                  <Text>{item.label}</Text>
+                  <Text
+                    fontSize={{ base: "2xs", md: "inherit" }}
+                    whiteSpace="nowrap"
+                  >
+                    {item.label}
+                  </Text>
                 </Flex>
               )}
             </NavLink>
           );
         })}
-      </VStack>
+      </SimpleGrid>
     </Box>
   );
 };

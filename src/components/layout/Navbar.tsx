@@ -15,12 +15,21 @@ const Navbar = () => {
   };
 
   return (
-    <Flex h="64px" align="center" px={6} borderBottomWidth="1px">
-      <Text fontWeight="medium">Gitcon Dashboard</Text>
+    <Flex
+      h="64px"
+      align="center"
+      px={{ base: 4, md: 6 }}
+      borderBottomWidth="1px"
+    >
+      <Text fontWeight="medium" flexShrink={0}>
+        Gitcon Dashboard
+      </Text>
 
       <Spacer />
 
-      <Text mr={4}>{username}</Text>
+      <Text mx={4} minW={0} truncate>
+        {username}
+      </Text>
 
       <Button variant="outline" size="sm" onClick={handleLogout}>
         Logout

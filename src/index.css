@@ -60,6 +60,11 @@
   flex-direction: column;
   box-sizing: border-box;
   padding: 0 32px;
+
+  @media (max-width: 767px) {
+    padding: 0;
+    border-inline: 0;
+  }
 }
 
 body {
