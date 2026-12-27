@@ -17,6 +17,7 @@ const CLEAN: ScanResult = {
   riskLevel: "LOW",
   secretsFound: false,
   findings: [],
+  vulnerabilities: [],
   skippedFiles: [],
   errorMessage: null,
   startedAt: "2026-01-01T10:00:00",
@@ -45,12 +46,7 @@ beforeEach(() => {
 const mockScan = (result: ScanResult) => {
   mockApi("get", `/security/scans/${result.scanId}`, { ...result });
 
-  return mockApi(
-    "post",
-    "/security/scan-secrets",
-    { scanId: result.scanId },
-    202,
-  );
+  return mockApi("post", "/security/scans", { scanId: result.scanId }, 202);
 };
 
 const selectRepository = async (

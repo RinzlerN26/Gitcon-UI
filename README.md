@@ -13,7 +13,7 @@ It provides a graphical interface for interacting with the GitCon backend, inclu
 - GitHub repository management
 - Issue management
 - Commit browsing
-- Security scanning and scan history
+- Secrets and dependency scanning, and scan history
 - GitHub credential management
 - JWT-based authentication
 - Responsive dashboard UI
@@ -127,11 +127,11 @@ For example:
 /api/github/issues
 /api/github/{owner}/{repo}/issues
 /api/github/{owner}/{repo}/commits
-/api/security/scan-secrets
+/api/security/scans
 /api/security/scans/{scanId}
 ```
 
-The frontend does not directly communicate with GitHub or Gemini.
+The frontend does not directly communicate with GitHub, Gemini, OSV.dev or Maven Central.
 
 Those integrations are handled by the GitCon backend.
 

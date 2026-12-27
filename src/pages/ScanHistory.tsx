@@ -9,8 +9,10 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { Link } from "react-router-dom";
-
-import { useGetScanHistoryQuery } from "../features/github/githubApi";
+import {
+  SCAN_TYPE_NAMES,
+  useGetScanHistoryQuery,
+} from "../features/github/githubApi";
 
 const ScanHistory = () => {
   const {
@@ -110,7 +112,7 @@ const ScanHistory = () => {
                   </Text>
 
                   <Text fontSize="sm" color="gray.500" mt={1}>
-                    Scan Type: {scan.scanType}
+                    Scan Type: {SCAN_TYPE_NAMES[scan.scanType] ?? scan.scanType}
                   </Text>
                 </Box>
 
@@ -141,8 +143,12 @@ const ScanHistory = () => {
                     Not scanned ({scan.skippedFiles.length}) - review manually
                   </Box>
 
-                  {scan.skippedFiles.map((file) => (
-                    <Text key={file.fileName} mt={2} wordBreak="break-all">
+                  {scan.skippedFiles.map((file, index) => (
+                    <Text
+                      key={`${file.fileName}-${index}`}
+                      mt={2}
+                      wordBreak="break-word"
+                    >
                       {file.fileName}: {file.reason}
                     </Text>
                   ))}

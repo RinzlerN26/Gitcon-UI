@@ -59,6 +59,24 @@ export interface SecretFinding {
   confidence: string;
 }
 
+export interface VulnerabilityFinding {
+  fileName: string;
+  packageName: string;
+  installedVersion: string;
+  fixedVersion: string | null;
+  severity: string;
+  summary: string | null;
+  vulnerabilityId: string;
+  cveId: string | null;
+  url: string;
+  devOnly: boolean;
+}
+
+export const SCAN_TYPE_NAMES: Record<string, string> = {
+  SECRETS: "Secrets Scan",
+  DEPENDENCIES: "Dependency Scan",
+};
+
 export interface SkippedFile {
   fileName: string;
   reason: string;
@@ -88,6 +106,7 @@ export interface ScanResult {
   riskLevel: string | null;
   secretsFound: boolean;
   findings: SecretFinding[];
+  vulnerabilities: VulnerabilityFinding[];
   skippedFiles: SkippedFile[];
   errorMessage: string | null;
   startedAt: string;
@@ -172,7 +191,7 @@ export const githubApi = baseApi.injectEndpoints({
       SecretsDetectionRequest
     >({
       query: (body) => ({
-        url: "/security/scan-secrets",
+        url: "/security/scans",
         method: "POST",
         body,
       }),

@@ -12,14 +12,16 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
-
+import VulnerabilityCard from "../components/security/VulnerabilityCard";
 import {
+  SCAN_TYPE_NAMES,
   useGetRepositoriesQuery,
   useGetCommitsInfiniteQuery,
   mergeCommitPages,
   useScanForSecretsMutation,
   useGetScanResultQuery,
 } from "../features/github/githubApi";
+import { severityColor } from "../features/github/severityColor";
 import { getErrorMessage } from "../services/getErrorMessage";
 
 const Security = () => {
@@ -94,6 +96,13 @@ const Security = () => {
     closeScan();
   };
 
+  const handleScanTypeChange = (
+    event: React.ChangeEvent<HTMLSelectElement>,
+  ) => {
+    setScanType(event.target.value);
+    closeScan();
+  };
+
   const handleScan = async () => {
     if (!owner || !repo || !selectedCommit) {
       return;
@@ -112,10 +121,13 @@ const Security = () => {
     }
   };
 
+  const isDependencyScan = scanResult?.scanType === "DEPENDENCIES";
+  const problemName = isDependencyScan ? "Vulnerabilities" : "Secrets";
+  const findingCount = scanResult
+    ? scanResult.findings.length + scanResult.vulnerabilities.length
+    : 0;
   const isIncomplete =
-    !!scanResult &&
-    !scanResult.secretsFound &&
-    scanResult.skippedFiles.length > 0;
+    findingCount === 0 && !!scanResult && scanResult.skippedFiles.length > 0;
 
   return (
     <Box>
@@ -124,7 +136,8 @@ const Security = () => {
       </Heading>
 
       <Text color="gray.500" mb={8}>
-        Scan your GitHub repositories for exposed secrets and credentials.
+        Scan your GitHub repositories for exposed secrets and vulnerable
+        dependencies.
       </Text>
 
       <Box borderWidth="1px" borderRadius="lg" p={6}>
@@ -211,13 +224,23 @@ const Security = () => {
             <NativeSelect.Root>
               <NativeSelect.Field
                 value={scanType}
-                onChange={(event) => setScanType(event.target.value)}
+                onChange={handleScanTypeChange}
               >
-                <option value="SECRETS">Secrets Scan</option>
+                {Object.entries(SCAN_TYPE_NAMES).map(([type, name]) => (
+                  <option key={type} value={type}>
+                    {name}
+                  </option>
+                ))}
               </NativeSelect.Field>
 
               <NativeSelect.Indicator />
             </NativeSelect.Root>
+
+            <Text fontSize="sm" color="gray.500" mt={2}>
+              {scanType === "DEPENDENCIES"
+                ? "Checks the npm and Maven libraries of the whole project at this commit."
+                : "Checks the files changed in this commit."}
+            </Text>
           </Box>
           <Button
             width={{ base: "100%", md: "fit-content" }}
@@ -309,25 +332,22 @@ const Security = () => {
 
               <Text fontSize="sm" color="gray.500" mt={1}>
                 {scanResult.owner}/{scanResult.repository} ·{" "}
-                {scanResult.commitHash.substring(0, 7)}
+                {scanResult.commitHash.substring(0, 7)} ·{" "}
+                {SCAN_TYPE_NAMES[scanResult.scanType] ?? scanResult.scanType}
               </Text>
             </Box>
 
             <Badge
               colorPalette={
-                scanResult.secretsFound
-                  ? "red"
-                  : isIncomplete
-                    ? "orange"
-                    : "green"
+                findingCount > 0 ? "red" : isIncomplete ? "orange" : "green"
               }
               fontSize="sm"
             >
-              {scanResult.secretsFound
-                ? "Secrets Found"
+              {findingCount > 0
+                ? `${problemName} Found`
                 : isIncomplete
                   ? "Scan Incomplete"
-                  : "No Secrets Found"}
+                  : `No ${problemName} Found`}
             </Badge>
           </Flex>
 
@@ -337,20 +357,7 @@ const Security = () => {
                 Risk Level
               </Text>
 
-              <Badge
-                mt={1}
-                colorPalette={
-                  scanResult.riskLevel === "LOW"
-                    ? "green"
-                    : scanResult.riskLevel === "MEDIUM"
-                      ? "yellow"
-                      : scanResult.riskLevel === "UNKNOWN"
-                        ? "orange"
-                        : scanResult.riskLevel === null
-                          ? "gray"
-                          : "red"
-                }
-              >
+              <Badge mt={1} colorPalette={severityColor(scanResult.riskLevel)}>
                 {scanResult.riskLevel ?? "Not recorded"}
               </Badge>
             </Box>
@@ -397,29 +404,42 @@ const Security = () => {
                 Not scanned ({scanResult.skippedFiles.length}) - review manually
               </Text>
 
-              {scanResult.skippedFiles.map((file) => (
-                <Text key={file.fileName} fontSize="sm" wordBreak="break-all">
+              {scanResult.skippedFiles.map((file, index) => (
+                <Text
+                  key={`${file.fileName}-${index}`}
+                  fontSize="sm"
+                  wordBreak="break-word"
+                >
                   {file.fileName}: {file.reason}
                 </Text>
               ))}
             </Box>
           )}
-          {!scanResult.secretsFound || scanResult.findings.length === 0 ? (
+          {findingCount === 0 ? (
             <Box borderWidth="1px" borderRadius="md" p={5}>
               <Text
                 color={isIncomplete ? "orange.600" : "green.600"}
                 fontWeight="medium"
               >
-                {isIncomplete
-                  ? "No secrets found in the scanned files, but some files were not scanned."
-                  : "No secrets were detected in this commit."}
+                {isDependencyScan
+                  ? isIncomplete
+                    ? "No known vulnerabilities found in the checked libraries, but some could not be checked."
+                    : "No known vulnerabilities were found in the libraries of this commit."
+                  : isIncomplete
+                    ? "No secrets found in the scanned files, but some files were not scanned."
+                    : "No secrets were detected in this commit."}
               </Text>
             </Box>
           ) : (
             <Stack gap={4}>
-              <Heading size="sm">
-                Findings ({scanResult.findings.length})
-              </Heading>
+              <Heading size="sm">Findings ({findingCount})</Heading>
+
+              {scanResult.vulnerabilities.map((vulnerability) => (
+                <VulnerabilityCard
+                  key={`${vulnerability.fileName}-${vulnerability.packageName}-${vulnerability.installedVersion}-${vulnerability.vulnerabilityId}`}
+                  vulnerability={vulnerability}
+                />
+              ))}
 
               {scanResult.findings.map((finding, index) => (
                 <Box
